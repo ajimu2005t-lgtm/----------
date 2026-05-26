@@ -295,6 +295,40 @@ export default function App() {
   const [invDetails, setInvDetails] = useState<any[]>([]);
   const [detailInput, setDetailInput] = useState({ type: 3, name: '', qty: 1, price: 0, tax: '10%', memo: '' });
 
+  // --- 立替金 (立替表登録用) ステート ---
+  const [expenseF, setExpenseF] = useState<any>({
+    case_id: '',
+    case_no: '',
+    branch_no: '1',
+    case_name: '',
+    applicant_short_name: '',
+    customer_name: '',
+    customer_id: '',
+    reward_amount: 0,
+    issue_date: new Date().toISOString().split('T')[0],
+    billing_date: new Date().toISOString().split('T')[0],
+    due_date: '',
+    invoice_number: ''
+  });
+
+  const [taxableItems10, setTaxableItems10] = useState<any[]>([
+    { id: 1, name: '官公庁宛郵送切手代', qty: 5, price: 120, memo: '理由書発送用' },
+    { id: 2, name: '各種証明書 請求手数料', qty: 2, price: 750, memo: '戸籍謄本等請求' }
+  ]);
+
+  const [taxFreeItems, setTaxFreeItems] = useState<any[]>([
+    { id: 1, name: '登録免許税・印紙代', qty: 1, price: 30000, memo: '申請用法定費用' },
+    { id: 2, name: '職権住民票・戸籍 取得手数料', qty: 3, price: 450, memo: '自治体窓口実費' }
+  ]);
+
+  const [multiTaxItems, setMultiTaxItems] = useState<any[]>([
+    { id: 1, name: '出張旅費（特急券）', qty: 1, price: 8500, invoice_type: '適格', tax_rate: '10%', memo: '現地立会同行分' },
+    { id: 2, name: '打合せ時お茶代', qty: 4, price: 150, invoice_type: '適格', tax_rate: '8%', memo: '来客対応実費' }
+  ]);
+
+  const [expenseCaseSearchQuery, setExpenseCaseSearchQuery] = useState('');
+  const [isExpenseCaseSearchFocused, setIsExpenseCaseSearchFocused] = useState(false);
+
   // 売上・チャート用
   const [selectedPeriod, setSelectedPeriod] = useState('fullYear2025');
   const [customStartYear, setCustomStartYear] = useState(2026);
@@ -324,6 +358,53 @@ export default function App() {
     const total_amount = reward_inclusive_amount + expense_inclusive_amount;
     return { rewardExclusive, reward_net_amount, rewardTax, reward_inclusive_amount, expenseExclusive, expenseTax, expense_inclusive_amount, total_amount };
   }, [invDetails, invF.reward_discount_amount]);
+
+  // --- 立替表 リアルタイム合計計算ロジック ---
+  const expenseCalculations = useMemo(() => {
+    // 1. 課税立替金(10%)
+    const t10Excl = taxableItems10.reduce((acc, cur) => acc + (Number(cur.qty || 0) * Number(cur.price || 0)), 0);
+    const t10Tax = Math.round(t10Excl * 0.1);
+    const t10Incl = t10Excl + t10Tax;
+
+    // 2. 非課税立替金
+    const tFreeTotal = taxFreeItems.reduce((acc, cur) => acc + (Number(cur.qty || 0) * Number(cur.price || 0)), 0);
+
+    // 3. 複数税率・インボイス対応課税立替金
+    let tMultiExcl = 0;
+    let tMulti10Tax = 0;
+    let tMulti8Tax = 0;
+    multiTaxItems.forEach(item => {
+      const amt = Number(item.qty || 0) * Number(item.price || 0);
+      tMultiExcl += amt;
+      if (item.tax_rate === '10%') {
+        tMulti10Tax += Math.round(amt * 0.1);
+      } else if (item.tax_rate === '8%') {
+        tMulti8Tax += Math.round(amt * 0.08);
+      }
+    });
+    const tMultiTaxTotal = tMulti10Tax + tMulti8Tax;
+    const tMultiIncl = tMultiExcl + tMultiTaxTotal;
+
+    // 立替金総合計
+    const totalExcl = t10Excl + tMultiExcl; // 課税分のみの税抜
+    const totalTax10 = t10Tax + tMulti10Tax;
+    const totalTax8 = tMulti8Tax;
+    const totalTaxSum = totalTax10 + totalTax8;
+    const expensesTotalIncl = t10Incl + tFreeTotal + tMultiIncl;
+
+    // 報酬額（事件簿連動時の一時計算）
+    const rewardBase = Number(expenseF.reward_amount || 0);
+    const rewardTax = Math.round(rewardBase * 0.1);
+    const rewardTotal = rewardBase + rewardTax;
+
+    return {
+      t10Excl, t10Tax, t10Incl,
+      tFreeTotal,
+      tMultiExcl, tMulti10Tax, tMulti8Tax, tMultiTaxTotal, tMultiIncl,
+      totalExcl, totalTax10, totalTax8, totalTaxSum, expensesTotalIncl,
+      rewardBase, rewardTax, rewardTotal
+    };
+  }, [taxableItems10, taxFreeItems, multiTaxItems, expenseF.reward_amount]);
 
   const addDays = (dateStr: string, days: number) => {
     if (!dateStr) return '';
@@ -473,7 +554,69 @@ export default function App() {
     resetInvoiceForm();
   };
 
-  // --- ダッシュボード計算 ---
+  // --- 立替金 読込 & 操作系 ---
+  const handleLoadCaseForExpense = (searchKey: any) => {
+    const targetCase = cases.find(c => c.case_no === searchKey || c.case_id === Number(searchKey) || c.case_name.includes(searchKey));
+    if (targetCase) {
+      const customerObj = customers.find(cust => cust.customer_id === targetCase.customer_id);
+      setExpenseF({
+        ...expenseF,
+        case_id: targetCase.case_id,
+        case_no: targetCase.case_no,
+        branch_no: targetCase.branch_no || '1',
+        case_name: targetCase.case_name,
+        applicant_short_name: targetCase.applicant_short_name || targetCase.applicant_name,
+        customer_name: customerObj ? customerObj.customer_name : '未取得',
+        customer_id: targetCase.customer_id,
+        reward_amount: targetCase.reward_amount || 0,
+        invoice_number: targetCase.invoice_number || `INV-${targetCase.case_no}`
+      });
+      showToast(`事件簿: ${targetCase.case_name} を立替表へロードしました。`);
+    } else {
+      showToast('該当する事件簿情報が見つかりません。');
+    }
+  };
+
+  const addGridTaxable10 = () => {
+    setTaxableItems10([...taxableItems10, { id: Date.now(), name: '', qty: 1, price: 0, memo: '' }]);
+  };
+  const removeGridTaxable10 = (id: number) => {
+    setTaxableItems10(taxableItems10.filter(item => item.id !== id));
+  };
+  const updateGridTaxable10 = (id: number, field: string, value: any) => {
+    setTaxableItems10(taxableItems10.map(item => item.id === id ? { ...item, [field]: value } : item));
+  };
+
+  const addGridTaxFree = () => {
+    setTaxFreeItems([...taxFreeItems, { id: Date.now(), name: '', qty: 1, price: 0, memo: '' }]);
+  };
+  const removeGridTaxFree = (id: number) => {
+    setTaxFreeItems(taxFreeItems.filter(item => item.id !== id));
+  };
+  const updateGridTaxFree = (id: number, field: string, value: any) => {
+    setTaxFreeItems(taxFreeItems.map(item => item.id === id ? { ...item, [field]: value } : item));
+  };
+
+  const addGridMultiTax = () => {
+    setMultiTaxItems([...multiTaxItems, { id: Date.now(), name: '', qty: 1, price: 0, invoice_type: '適格', tax_rate: '10%', memo: '' }]);
+  };
+  const removeGridMultiTax = (id: number) => {
+    setMultiTaxItems(multiTaxItems.filter(item => item.id !== id));
+  };
+  const updateGridMultiTax = (id: number, field: string, value: any) => {
+    setMultiTaxItems(multiTaxItems.map(item => item.id === id ? { ...item, [field]: value } : item));
+  };
+
+  const handleSaveExpensesForm = (e: any) => {
+    e.preventDefault();
+    if (!expenseF.case_id) {
+      showToast('対象事件を選択、または検索読込してください。');
+      return;
+    }
+    showToast(`立替表【事件No: ${expenseF.case_no}】をデータベースに登録・保存しました。`);
+  };
+
+  // --- グラフ計算等 ---
   const activeChart = useMemo(() => {
     let filtered: any[] = []; let titleStr = ''; let isYoyApplicable = false;
     if (selectedPeriod === 'fullYear2025') { titleStr = '2025年通年実績'; filtered = monthlySalesDatabase.filter(d => d.year === 2025); }
@@ -984,12 +1127,16 @@ export default function App() {
       <div className="bg-[#244f4b] text-white p-6">
         <div className="flex items-center justify-between"><h2 className="text-xl font-bold flex items-center gap-2"><FileText size={22} className="text-emerald-300" /> 請求・入金管理 (インボイス対応)</h2></div>
         <div className="flex space-x-2 border-b border-white/20 -mb-6 mt-4">
-          {[{ tab: 'invoice', name: '請求書作成・明細' }, { tab: 'expenses', name: '立替金' }, { tab: 'deposit', name: '入金消込' }].map((t) => (
+          {[{ tab: 'invoice', name: '請求書作成・明細' }, { tab: 'expenses', name: '立替表 登録・更新' }, { tab: 'deposit', name: '入金消込' }].map((t) => (
             <button key={t.tab} onClick={() => setBillingTab(t.tab)} className={`py-2 px-4 text-sm font-bold border-b-2 transition-colors ${billingTab === t.tab ? 'border-emerald-400 text-emerald-300 bg-white/10' : 'border-transparent hover:text-white text-white/80'}`}>{t.name}</button>
           ))}
         </div>
       </div>
       <div className="p-6 bg-[#f7faf8]">
+        
+        {/* =========================================
+            請求書作成・明細
+           ========================================= */}
         {billingTab === 'invoice' && (
           <div className="space-y-6">
             <div className="bg-white rounded-xl border border-[#cbd5cd] p-4 sm:p-6 shadow-sm animate-fade-in">
@@ -1085,6 +1232,250 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {/* =========================================
+            B. 立替表 登録・更新 (動画に基づく完全再現UI)
+           ========================================= */}
+        {billingTab === 'expenses' && (
+          <div className="space-y-6 animate-fade-in text-[12px]">
+            <form onSubmit={handleSaveExpensesForm} className="bg-[#e6eee9] rounded-xl border border-[#b1cbbe] p-5 shadow-md">
+              <h3 className="text-center text-lg font-bold text-[#004d3d] tracking-widest mb-4">立替表 登録・更新</h3>
+              
+              {/* 検索・連動基本エリア */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#f4f7f5] border border-[#b1cbbe] rounded-xl p-4 mb-6">
+                <div className="space-y-2.5">
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <FormInput label="事件No" value={expenseF.case_no} onChange={(e: any) => handleCaseChange('case_no', e.target.value)} placeholder="例: 26-0001" labelWidth="w-24" />
+                    </div>
+                    <button type="button" onClick={() => handleLoadCaseForExpense(expenseF.case_no)} className="h-8 px-4 bg-[#004d3d] hover:bg-opacity-90 text-white font-bold rounded shadow transition-all">表示</button>
+                  </div>
+                  <div className="flex gap-2 relative">
+                    <div className="flex-grow">
+                      <FormInput label="事件簿検索" value={expenseCaseSearchQuery} onChange={(e: any) => setExpenseCaseSearchQuery(e.target.value)} onFocus={() => setIsExpenseCaseSearchFocused(true)} onBlur={() => setTimeout(() => setIsExpenseCaseSearchFocused(false), 200)} placeholder="事件名を入力して選択..." labelWidth="w-24" />
+                      {isExpenseCaseSearchFocused && (
+                        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#b1cbbe] rounded-md shadow-lg max-h-48 overflow-y-auto z-50 text-gray-800 text-xs">
+                          {cases.filter(c => c.case_name.toLowerCase().includes(expenseCaseSearchQuery.toLowerCase()) || c.case_no.includes(expenseCaseSearchQuery)).map(c => (
+                            <div key={c.case_id} onMouseDown={() => { handleLoadCaseForExpense(c.case_id); setExpenseCaseSearchQuery(''); }} className="p-2 hover:bg-[#e8f0eb] cursor-pointer border-b border-gray-100 flex justify-between items-center font-bold">
+                              <span>{c.case_name}</span>
+                              <span className="text-[10px] text-gray-400 font-mono">No: {c.case_no}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <FormInput label="依頼者名" value={expenseF.customer_name} disabled labelWidth="w-24" />
+                </div>
+
+                <div className="space-y-2.5">
+                  <FormInput label="事件名" value={expenseF.case_name} disabled labelWidth="w-24" />
+                  <FormInput label="申請人略名" value={expenseF.applicant_short_name} disabled labelWidth="w-24" />
+                  <FormInput label="依頼者ID" value={expenseF.customer_id ? `C00${expenseF.customer_id}` : ''} disabled labelWidth="w-24" />
+                </div>
+              </div>
+
+              {/* 1. 課税立替金 (10%) */}
+              <div className="space-y-3 mb-6 bg-white rounded-xl border border-[#b1cbbe] p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#cbd5cd] pb-2 mb-3">
+                  <h4 className="font-bold text-[#004d3d] text-sm flex items-center gap-1.5">⚖ 課税立替金 (消費税10%適用)</h4>
+                  <div className="flex gap-4 mt-2 sm:mt-0">
+                    <span className="text-gray-500">税込計: <strong className="font-mono text-emerald-800">¥{expenseCalculations.t10Incl.toLocaleString()}</strong></span>
+                    <span className="text-gray-500">税抜計: <strong className="font-mono text-emerald-800">¥{expenseCalculations.t10Excl.toLocaleString()}</strong></span>
+                    <span className="text-gray-500">消費税10%: <strong className="font-mono text-emerald-800">¥{expenseCalculations.t10Tax.toLocaleString()}</strong></span>
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse min-w-[700px]">
+                    <thead>
+                      <tr className="bg-emerald-50 text-[#004d3d] font-bold border-b border-[#b1cbbe]">
+                        <th className="p-2 w-2/5">内訳・用途</th>
+                        <th className="p-2 w-16 text-center">数量</th>
+                        <th className="p-2 w-28 text-right">単価(税抜)</th>
+                        <th className="p-2 w-28 text-right">小計(税抜)</th>
+                        <th className="p-2 w-28 text-right">消費税</th>
+                        <th className="p-2">備考</th>
+                        <th className="p-2 w-12 text-center text-red-500">削除</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
+                      {taxableItems10.map((item, idx) => {
+                        const total = Number(item.qty || 0) * Number(item.price || 0);
+                        const tax = Math.round(total * 0.1);
+                        return (
+                          <tr key={item.id} className="hover:bg-emerald-50/20">
+                            <td className="p-1"><input type="text" value={item.name} onChange={(e) => updateGridTaxable10(item.id, 'name', e.target.value)} className="w-full h-8 px-2 border border-gray-200 rounded text-xs focus:outline-none focus:border-[#004d3d]" placeholder="例: 印紙、切手、交通実費" /></td>
+                            <td className="p-1 text-center"><input type="number" value={item.qty} onChange={(e) => updateGridTaxable10(item.id, 'qty', e.target.value)} className="w-full h-8 border border-gray-200 rounded text-xs font-mono text-center focus:outline-none" /></td>
+                            <td className="p-1"><input type="number" value={item.price} onChange={(e) => updateGridTaxable10(item.id, 'price', e.target.value)} className="w-full h-8 border border-gray-200 rounded text-xs font-mono text-right pr-2 focus:outline-none" /></td>
+                            <td className="p-1 text-right font-mono font-bold text-emerald-950 pr-3">¥{total.toLocaleString()}</td>
+                            <td className="p-1 text-right font-mono text-gray-400 pr-3">¥{tax.toLocaleString()}</td>
+                            <td className="p-1"><input type="text" value={item.memo} onChange={(e) => updateGridTaxable10(item.id, 'memo', e.target.value)} className="w-full h-8 px-2 border border-gray-200 rounded text-xs focus:outline-none" /></td>
+                            <td className="p-1 text-center"><button type="button" onClick={() => removeGridTaxable10(item.id)} className="text-red-500 hover:bg-red-50 p-1.5 rounded-full transition-colors"><Trash2 size={14} /></button></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <button type="button" onClick={addGridTaxable10} className="w-full h-8 border border-dashed border-emerald-300 hover:bg-emerald-50/50 rounded flex items-center justify-center gap-1 text-[#004d3d] font-bold text-xs transition-colors"><Plus size={14}/>課税立替行を追加</button>
+              </div>
+
+              {/* 2. 非課税立替金 */}
+              <div className="space-y-3 mb-6 bg-white rounded-xl border border-[#b1cbbe] p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#cbd5cd] pb-2 mb-3">
+                  <h4 className="font-bold text-[#004d3d] text-sm flex items-center gap-1.5">🛡 非課税立替金 (印紙代・法定手数料など)</h4>
+                  <div className="flex gap-4 mt-2 sm:mt-0">
+                    <span className="text-gray-500">合計: <strong className="font-mono text-emerald-800">¥{expenseCalculations.tFreeTotal.toLocaleString()}</strong></span>
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse min-w-[700px]">
+                    <thead>
+                      <tr className="bg-emerald-50 text-[#004d3d] font-bold border-b border-[#b1cbbe]">
+                        <th className="p-2 w-2/5">内訳・用途</th>
+                        <th className="p-2 w-16 text-center">数量</th>
+                        <th className="p-2 w-28 text-right">単価</th>
+                        <th className="p-2 w-28 text-right">計</th>
+                        <th className="p-2">備考</th>
+                        <th className="p-2 w-12 text-center text-red-500">削除</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
+                      {taxFreeItems.map((item) => {
+                        const total = Number(item.qty || 0) * Number(item.price || 0);
+                        return (
+                          <tr key={item.id} className="hover:bg-emerald-50/20">
+                            <td className="p-1"><input type="text" value={item.name} onChange={(e) => updateGridTaxFree(item.id, 'name', e.target.value)} className="w-full h-8 px-2 border border-gray-200 rounded text-xs focus:outline-none focus:border-[#004d3d]" placeholder="例: 行政手数料、登録登録印紙代" /></td>
+                            <td className="p-1 text-center"><input type="number" value={item.qty} onChange={(e) => updateGridTaxFree(item.id, 'qty', e.target.value)} className="w-full h-8 border border-gray-200 rounded text-xs font-mono text-center focus:outline-none" /></td>
+                            <td className="p-1"><input type="number" value={item.price} onChange={(e) => updateGridTaxFree(item.id, 'price', e.target.value)} className="w-full h-8 border border-gray-200 rounded text-xs font-mono text-right pr-2 focus:outline-none" /></td>
+                            <td className="p-1 text-right font-mono font-bold text-emerald-950 pr-3">¥{total.toLocaleString()}</td>
+                            <td className="p-1"><input type="text" value={item.memo} onChange={(e) => updateGridTaxFree(item.id, 'memo', e.target.value)} className="w-full h-8 px-2 border border-gray-200 rounded text-xs focus:outline-none" /></td>
+                            <td className="p-1 text-center"><button type="button" onClick={() => removeGridTaxFree(item.id)} className="text-red-500 hover:bg-red-50 p-1.5 rounded-full transition-colors"><Trash2 size={14} /></button></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <button type="button" onClick={addGridTaxFree} className="w-full h-8 border border-dashed border-emerald-300 hover:bg-emerald-50/50 rounded flex items-center justify-center gap-1 text-[#004d3d] font-bold text-xs transition-colors"><Plus size={14}/>非課税行を追加</button>
+              </div>
+
+              {/* 3. 複数税率・インボイス対応課税立替金 */}
+              <div className="space-y-3 mb-6 bg-white rounded-xl border border-[#b1cbbe] p-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#cbd5cd] pb-2 mb-3">
+                  <h4 className="font-bold text-[#004d3d] text-sm flex items-center gap-1.5">⚡ 複数税率・インボイス対応 課税立替金</h4>
+                  <div className="flex gap-4 mt-2 sm:mt-0">
+                    <span className="text-gray-500">税込計: <strong className="font-mono text-emerald-800">¥{expenseCalculations.tMultiIncl.toLocaleString()}</strong></span>
+                    <span className="text-gray-500">税抜計: <strong className="font-mono text-emerald-800">¥{expenseCalculations.tMultiExcl.toLocaleString()}</strong></span>
+                    <span className="text-gray-500">内消費税: <strong className="font-mono text-emerald-800">¥{expenseCalculations.tMultiTaxTotal.toLocaleString()}</strong></span>
+                  </div>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse min-w-[850px]">
+                    <thead>
+                      <tr className="bg-emerald-50 text-[#004d3d] font-bold border-b border-[#b1cbbe]">
+                        <th className="p-2 w-1/3">内訳・用途</th>
+                        <th className="p-2 w-14 text-center">数量</th>
+                        <th className="p-2 w-24 text-right">単価</th>
+                        <th className="p-2 w-24 text-right">計(税抜)</th>
+                        <th className="p-2 w-24 text-center">インボイス</th>
+                        <th className="p-2 w-20 text-center">税</th>
+                        <th className="p-2 w-24 text-right">内消費税</th>
+                        <th className="p-2">備考</th>
+                        <th className="p-2 w-12 text-center text-red-500">削除</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100 font-medium text-gray-700">
+                      {multiTaxItems.map((item) => {
+                        const total = Number(item.qty || 0) * Number(item.price || 0);
+                        let calcTax = 0;
+                        if (item.tax_rate === '10%') calcTax = Math.round(total * 0.1);
+                        else if (item.tax_rate === '8%') calcTax = Math.round(total * 0.08);
+                        return (
+                          <tr key={item.id} className="hover:bg-emerald-50/20">
+                            <td className="p-1"><input type="text" value={item.name} onChange={(e) => updateGridMultiTax(item.id, 'name', e.target.value)} className="w-full h-8 px-2 border border-gray-200 rounded text-xs focus:outline-none" placeholder="例: 出張旅費交通機関代、消耗品調達等" /></td>
+                            <td className="p-1 text-center"><input type="number" value={item.qty} onChange={(e) => updateGridMultiTax(item.id, 'qty', e.target.value)} className="w-full h-8 border border-gray-200 rounded text-xs font-mono text-center focus:outline-none" /></td>
+                            <td className="p-1"><input type="number" value={item.price} onChange={(e) => updateGridMultiTax(item.id, 'price', e.target.value)} className="w-full h-8 border border-gray-200 rounded text-xs font-mono text-right pr-2 focus:outline-none" /></td>
+                            <td className="p-1 text-right font-mono font-bold text-emerald-950 pr-3">¥{total.toLocaleString()}</td>
+                            <td className="p-1 text-center">
+                              <select value={item.invoice_type} onChange={(e) => updateGridMultiTax(item.id, 'invoice_type', e.target.value)} className="h-8 border border-gray-200 rounded text-xs font-bold text-center bg-white">
+                                <option value="適格">適格</option>
+                                <option value="非適格">非適格</option>
+                              </select>
+                            </td>
+                            <td className="p-1 text-center">
+                              <select value={item.tax_rate} onChange={(e) => updateGridMultiTax(item.id, 'tax_rate', e.target.value)} className="h-8 border border-gray-200 rounded text-xs font-bold text-center bg-white">
+                                <option value="10%">10%</option>
+                                <option value="8%">8%</option>
+                                <option value="非課税">非課税</option>
+                              </select>
+                            </td>
+                            <td className="p-1 text-right font-mono text-gray-500 pr-3">¥{calcTax.toLocaleString()}</td>
+                            <td className="p-1"><input type="text" value={item.memo} onChange={(e) => updateGridMultiTax(item.id, 'memo', e.target.value)} className="w-full h-8 px-2 border border-gray-200 rounded text-xs focus:outline-none" /></td>
+                            <td className="p-1 text-center"><button type="button" onClick={() => removeGridMultiTax(item.id)} className="text-red-500 hover:bg-red-50 p-1.5 rounded-full transition-colors"><Trash2 size={14} /></button></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <button type="button" onClick={addGridMultiTax} className="w-full h-8 border border-dashed border-emerald-300 hover:bg-emerald-50/50 rounded flex items-center justify-center gap-1 text-[#004d3d] font-bold text-xs transition-colors"><Plus size={14}/>複数税率・インボイス対応行を追加</button>
+              </div>
+
+              {/* 集計要約 & 各種決済予定日付 */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-[#f4f7f5] border border-[#b1cbbe] rounded-xl p-5 mb-5 text-gray-700">
+                {/* 報酬額 サマリー */}
+                <div className="space-y-2">
+                  <h4 className="font-bold text-[#004d3d] border-b border-[#b1cbbe] pb-1.5 flex items-center gap-1.5">⚖ 報酬額集計</h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                    <span className="text-gray-400">計(税抜):</span>
+                    <span className="font-mono text-right text-[#004d3d]">¥{expenseCalculations.rewardBase.toLocaleString()}</span>
+                    <span className="text-gray-400">消費税10%:</span>
+                    <span className="font-mono text-right text-[#004d3d]">¥{expenseCalculations.rewardTax.toLocaleString()}</span>
+                    <div className="col-span-2 border-t border-[#b1cbbe] my-1"></div>
+                    <span className="text-[#004d3d] text-sm">税込合計:</span>
+                    <span className="font-mono text-right text-[#004d3d] text-sm">¥{expenseCalculations.rewardTotal.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                {/* 立替金 サマリー */}
+                <div className="space-y-2">
+                  <h4 className="font-bold text-[#004d3d] border-b border-[#b1cbbe] pb-1.5 flex items-center gap-1.5">🛡 立替金集計</h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                    <span className="text-gray-400">税抜合計:</span>
+                    <span className="font-mono text-right text-[#004d3d]">¥{expenseCalculations.totalExcl.toLocaleString()}</span>
+                    <span className="text-gray-400">消費税等合計:</span>
+                    <span className="font-mono text-right text-[#004d3d]">¥{expenseCalculations.totalTaxSum.toLocaleString()}</span>
+                    <div className="col-span-2 border-t border-[#b1cbbe] my-1"></div>
+                    <span className="text-[#004d3d] text-sm">税込合計:</span>
+                    <span className="font-mono text-right text-[#004d3d] text-sm">¥{expenseCalculations.expensesTotalIncl.toLocaleString()}</span>
+                  </div>
+                </div>
+
+                {/* 日程および請求書No設定 */}
+                <div className="space-y-2">
+                  <h4 className="font-bold text-[#004d3d] border-b border-[#b1cbbe] pb-1.5 flex items-center gap-1.5">📅 日程および請求書情報</h4>
+                  <div className="space-y-2">
+                    <FormInput label="発行日" type="date" value={expenseF.issue_date} onChange={(e: any) => handleCaseChange('issue_date', e.target.value)} labelWidth="w-24" />
+                    <FormInput label="請求日" type="date" value={expenseF.billing_date} onChange={(e: any) => handleCaseChange('billing_date', e.target.value)} labelWidth="w-24" />
+                    <FormInput label="支払期日" type="date" value={expenseF.due_date} onChange={(e: any) => handleCaseChange('due_date', e.target.value)} labelWidth="w-24" />
+                    <FormInput label="請求書No." value={expenseF.invoice_number} onChange={(e: any) => handleCaseChange('invoice_number', e.target.value)} placeholder="自動連動" labelWidth="w-24" />
+                  </div>
+                </div>
+              </div>
+
+              {/* アクションボタン */}
+              <div className="flex justify-between border-t border-[#b1cbbe] pt-5">
+                <button type="button" onClick={() => setBillingTab('invoice')} className="px-6 py-2.5 bg-gray-100 rounded text-xs font-bold hover:bg-gray-200 transition-colors">請求書作成へ戻る</button>
+                <button type="submit" disabled={!expenseF.case_id} className={`px-10 py-2.5 rounded font-bold shadow transition-all ${expenseF.case_id ? 'bg-[#004d3d] text-white hover:bg-opacity-95' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}>立替表を登録・更新</button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* =========================================
+            入金消込・口座未入金リスト
+           ========================================= */}
         {billingTab === 'deposit' && (
           <div className="space-y-4 bg-white p-5 rounded-xl border border-[#cbd5cd] shadow-sm animate-fade-in">
             <h3 className="text-sm font-bold text-[#244f4b]">入金消込・口座未入金リスト</h3>
@@ -1300,7 +1691,7 @@ export default function App() {
               </div>
               <div className="flex items-center justify-between pt-1">
                 <label className="flex items-center space-x-2 text-[14px] cursor-pointer"><input type="checkbox" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)} className="w-4 h-4 rounded text-[#2271b1]" /><span>ログイン状態を保存する</span></label>
-                <button type="submit" className="h-9 px-4 bg-[#2271b1] text-white text-[13px] font-semibold rounded hover:bg-[#135e96] transition-all">ログイン</button>
+                <input type="submit" value="ログイン" className="h-9 px-4 bg-[#2271b1] text-white text-[13px] font-semibold rounded hover:bg-[#135e96] transition-all cursor-pointer" />
               </div>
             </form>
           </div>
