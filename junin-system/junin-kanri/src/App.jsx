@@ -182,7 +182,7 @@ const defaultTaskForm = { taskSearchNo: '', taskSelectedCaseId: '', task_name: '
 // =====================================================================
 
 // 汎用のフォーム行ラッパー
-const FormRow = ({ label, children, labelWidth = "w-32", bgClass = "bg-[#004d3d]", borderClass = "border-[#b1cbbe]" }: any) => (
+const FormRow = ({ label, children, labelWidth = "w-32", bgClass = "bg-[#004d3d]", borderClass = "border-[#b1cbbe]" }) => (
   <div className={`flex rounded overflow-hidden border ${borderClass} bg-white shadow-sm relative`}>
     <div className={`${labelWidth} ${bgClass} text-white font-bold text-center py-1.5 flex items-center justify-center text-[11px] shrink-0 select-none`}>
       {label}
@@ -194,7 +194,7 @@ const FormRow = ({ label, children, labelWidth = "w-32", bgClass = "bg-[#004d3d]
 );
 
 // テキスト入力
-const FormInput = ({ label, value, onChange, placeholder, type = "text", required, disabled, bgClass, labelWidth, inputClass = "px-2" }: any) => (
+const FormInput = ({ label, value, onChange, placeholder, type = "text", required, disabled, bgClass, labelWidth, inputClass = "px-2" }) => (
   <FormRow label={label} labelWidth={labelWidth} bgClass={disabled && bgClass === undefined ? "bg-gray-400" : bgClass} borderClass={disabled ? "border-[#b1cbbe] bg-gray-100/80" : "border-[#b1cbbe]"}>
     <input
       type={type} value={value} onChange={onChange} required={required} disabled={disabled} placeholder={placeholder}
@@ -204,7 +204,7 @@ const FormInput = ({ label, value, onChange, placeholder, type = "text", require
 );
 
 // チェックボックス (単体)
-const FormCheckbox = ({ label, checked, onChange, text }: any) => (
+const FormCheckbox = ({ label, checked, onChange, text }) => (
   <FormRow label={label}>
     <div className="px-3 h-8 flex items-center">
       <label className="flex items-center gap-1.5 cursor-pointer text-xs text-gray-700 font-semibold">
@@ -216,10 +216,10 @@ const FormCheckbox = ({ label, checked, onChange, text }: any) => (
 );
 
 // ラジオボタングループ
-const FormRadioGroup = ({ label, name, value, onChange, options, bgClass }: any) => (
+const FormRadioGroup = ({ label, name, value, onChange, options, bgClass }) => (
   <FormRow label={label} bgClass={bgClass}>
     <div className="px-3 h-8 flex items-center gap-4 text-xs text-gray-700 font-semibold whitespace-nowrap overflow-x-auto min-w-0 flex-1">
-      {options.map((opt: any, i: number) => (
+      {options.map((opt, i) => (
         <label key={i} className="flex items-center gap-1.5 cursor-pointer shrink-0">
           <input type="radio" name={name} checked={value === opt.value} onChange={() => onChange(opt.value)} className="w-4 h-4 text-purple-600 border-gray-300 focus:ring-purple-500 accent-purple-600 cursor-pointer" />
           <span>{opt.label}</span>
@@ -230,7 +230,7 @@ const FormRadioGroup = ({ label, name, value, onChange, options, bgClass }: any)
 );
 
 // タブボタン
-const TabButton = ({ active, onClick, label }: any) => (
+const TabButton = ({ active, onClick, label }) => (
   <button
     type="button" onClick={onClick}
     className={`px-6 py-2 text-xs font-bold rounded-t-lg transition-all border-t border-x ${active ? 'bg-[#004d3d] text-white border-[#004d3d]' : 'bg-white text-[#004d3d] border-[#b1cbbe] hover:bg-gray-50'}`}
@@ -274,7 +274,7 @@ export default function App() {
   const [billingCaseSearchQuery, setBillingCaseSearchQuery] = useState('');
   const [isBillingCaseSearchFocused, setIsBillingCaseSearchFocused] = useState(false);
 
-  const [expandedCategories, setExpandedCategories] = useState<any>({ customer: true, case: false, billing: false, sales: false, system: false });
+  const [expandedCategories, setExpandedCategories] = useState({ customer: true, case: false, billing: false, sales: false, system: false });
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
 
@@ -287,16 +287,16 @@ export default function App() {
 
   // --- 入力フォーム ステート ---
   const [cForm, setCForm] = useState(defaultCustomerForm);
-  const [caseF, setCaseF] = useState<any>(defaultCaseForm);
+  const [caseF, setCaseF] = useState(defaultCaseForm);
   const [invF, setInvF] = useState(defaultInvoiceForm);
   const [taskF, setTaskF] = useState(defaultTaskForm);
-  const [currentCaseTasks, setCurrentCaseTasks] = useState<any[]>([]);
+  const [currentCaseTasks, setCurrentCaseTasks] = useState([]);
 
-  const [invDetails, setInvDetails] = useState<any[]>([]);
+  const [invDetails, setInvDetails] = useState([]);
   const [detailInput, setDetailInput] = useState({ type: 3, name: '', qty: 1, price: 0, tax: '10%', memo: '' });
 
   // --- 立替金 (立替表登録用) ステート ---
-  const [expenseF, setExpenseF] = useState<any>({
+  const [expenseF, setExpenseF] = useState({
     case_id: '',
     case_no: '',
     branch_no: '1',
@@ -311,17 +311,17 @@ export default function App() {
     invoice_number: ''
   });
 
-  const [taxableItems10, setTaxableItems10] = useState<any[]>([
+  const [taxableItems10, setTaxableItems10] = useState([
     { id: 1, name: '官公庁宛郵送切手代', qty: 5, price: 120, memo: '理由書発送用' },
     { id: 2, name: '各種証明書 請求手数料', qty: 2, price: 750, memo: '戸籍謄本等請求' }
   ]);
 
-  const [taxFreeItems, setTaxFreeItems] = useState<any[]>([
+  const [taxFreeItems, setTaxFreeItems] = useState([
     { id: 1, name: '登録免許税・印紙代', qty: 1, price: 30000, memo: '申請用法定費用' },
     { id: 2, name: '職権住民票・戸籍 取得手数料', qty: 3, price: 450, memo: '自治体窓口実費' }
   ]);
 
-  const [multiTaxItems, setMultiTaxItems] = useState<any[]>([
+  const [multiTaxItems, setMultiTaxItems] = useState([
     { id: 1, name: '出張旅費（特急券）', qty: 1, price: 8500, invoice_type: '適格', tax_rate: '10%', memo: '現地立会同行分' },
     { id: 2, name: '打合せ時お茶代', qty: 4, price: 150, invoice_type: '適格', tax_rate: '8%', memo: '来客対応実費' }
   ]);
@@ -337,11 +337,11 @@ export default function App() {
   const [customEndMonth, setCustomEndMonth] = useState(6);
 
   // --- 共通ハンドラー ---
-  const handleCChange = (field: string, value: any) => setCForm(prev => ({ ...prev, [field]: value }));
-  const handleCaseChange = (field: string, value: any) => setCaseF((prev: any) => ({ ...prev, [field]: value }));
-  const handleInvChange = (field: string, value: any) => setInvF(prev => ({ ...prev, [field]: value }));
-  const handleTaskChange = (field: string, value: any) => setTaskF(prev => ({ ...prev, [field]: value }));
-  const handleDetChange = (field: string, value: any) => setDetailInput(prev => ({ ...prev, [field]: value }));
+  const handleCChange = (field, value) => setCForm(prev => ({ ...prev, [field]: value }));
+  const handleCaseChange = (field, value) => setCaseF((prev) => ({ ...prev, [field]: value }));
+  const handleInvChange = (field, value) => setInvF(prev => ({ ...prev, [field]: value }));
+  const handleTaskChange = (field, value) => setTaskF(prev => ({ ...prev, [field]: value }));
+  const handleDetChange = (field, value) => setDetailInput(prev => ({ ...prev, [field]: value }));
 
   // --- 計算ロジック ---
   const calculations = useMemo(() => {
@@ -406,7 +406,7 @@ export default function App() {
     };
   }, [taxableItems10, taxFreeItems, multiTaxItems, expenseF.reward_amount]);
 
-  const addDays = (dateStr: string, days: number) => {
+  const addDays = (dateStr, days) => {
     if (!dateStr) return '';
     const date = new Date(dateStr);
     if (isNaN(date.getTime())) return '';
@@ -424,43 +424,43 @@ export default function App() {
   }, [globalSearchQuery, customers, cases]);
 
   // --- アクション・イベント ---
-  const handleGlobalSearchClick = (type: string, item: any) => {
+  const handleGlobalSearchClick = (type, item) => {
     if (type === 'customer') { loadCustomerToForm(item); handleMenuClick('customer', 'register', '顧客管理 > 顧客 登録・更新'); }
     else if (type === 'case') { loadCaseToForm(item); handleMenuClick('case', 'register', '受任業務管理 > 事件簿 登録・更新'); }
     setGlobalSearchQuery(''); setIsSearchFocused(false);
   };
 
-  const showToast = (message: string) => { setToastMessage(message); setTimeout(() => setToastMessage(''), 3000); };
-  const handleLogin = (e: any) => { e.preventDefault(); if (username === 'admin' && password === 'password') { setIsLoggedIn(true); setShowLogoutMessage(false); showToast('ログインに成功しました。'); } else setLoginError('ユーザー名またはパスワードが正しくありません。'); };
+  const showToast = (message) => { setToastMessage(message); setTimeout(() => setToastMessage(''), 3000); };
+  const handleLogin = (e) => { e.preventDefault(); if (username === 'admin' && password === 'password') { setIsLoggedIn(true); setShowLogoutMessage(false); showToast('ログインに成功しました。'); } else setLoginError('ユーザー名またはパスワードが正しくありません。'); };
   const handleLogoutConfirm = () => { setIsLoggedIn(false); setShowConfirmLogoutModal(false); setShowLogoutMessage(true); setPassword(''); };
-  const handleMenuClick = (view: string, tab: string, itemName: string) => { setCurrentView(view); setActiveItemName(itemName); if (view === 'customer' && tab) setCustomerTab(tab); if (view === 'case' && tab) setCaseTab(tab); if (view === 'billing' && tab) setBillingTab(tab); if (view === 'system' && tab) setSystemTab(tab); setSidebarOpen(false); };
-  const toggleCategory = (view: string) => setExpandedCategories((prev: any) => ({ ...prev, [view]: !prev[view] }));
+  const handleMenuClick = (view, tab, itemName) => { setCurrentView(view); setActiveItemName(itemName); if (view === 'customer' && tab) setCustomerTab(tab); if (view === 'case' && tab) setCaseTab(tab); if (view === 'billing' && tab) setBillingTab(tab); if (view === 'system' && tab) setSystemTab(tab); setSidebarOpen(false); };
+  const toggleCategory = (view) => setExpandedCategories((prev) => ({ ...prev, [view]: !prev[view] }));
 
   // --- 顧客管理系 ---
   const resetCustomerForm = () => { setCForm(defaultCustomerForm); setCustomerFormSubTab('basic'); };
-  const loadCustomerToForm = (cust: any) => { setCForm({ ...defaultCustomerForm, ...cust }); setCustomerTab('register'); setCustomerFormSubTab('basic'); setActiveItemName('顧客管理 > 顧客 登録・更新'); };
+  const loadCustomerToForm = (cust) => { setCForm({ ...defaultCustomerForm, ...cust }); setCustomerTab('register'); setCustomerFormSubTab('basic'); setActiveItemName('顧客管理 > 顧客 登録・更新'); };
   const handleCustomerQuickSearch = () => {
     if (!cForm.customer_name) { showToast('検索するお客様名を入力してください。'); return; }
     const matched = customers.find(c => c.customer_name.includes(cForm.customer_name) || (c.kana && c.kana.includes(cForm.customer_name)));
     if (matched) { loadCustomerToForm(matched); showToast(`顧客データ「${matched.customer_name}」をロードしました。`); } else showToast('該当する顧客が見つかりませんでした。');
   };
-  const handleSaveCustomer = (e: any) => {
+  const handleSaveCustomer = (e) => {
     e.preventDefault();
     if (!cForm.customer_name) { showToast('お客様名は必須です。'); return; }
     const todayStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
     if (cForm.customer_id) { setCustomers(customers.map(c => c.customer_id === cForm.customer_id ? { ...cForm, updated_at: todayStr } : c)); showToast(`お客様「${cForm.customer_name}」の情報を更新しました。`); }
-    else { const newId = customers.length > 0 ? Math.max(...customers.map(c => Number(c.customer_id))) + 1 : 1; setCustomers([{ ...cForm, customer_id: newId as any, created_at: todayStr, updated_at: todayStr }, ...customers]); showToast(`新規顧客「${cForm.customer_name}」を登録しました。`); }
+    else { const newId = customers.length > 0 ? Math.max(...customers.map(c => Number(c.customer_id))) + 1 : 1; setCustomers([{ ...cForm, customer_id: newId, created_at: todayStr, updated_at: todayStr }, ...customers]); showToast(`新規顧客「${cForm.customer_name}」を登録しました。`); }
     setCForm(defaultCustomerForm); setCustomerTab('list');
   };
 
   // --- 事件簿系 ---
   const resetCaseForm = () => { setCaseF(defaultCaseForm); setCaseFormSubTab('basic'); setCaseCustomerSearchQuery(''); setCaseIntroducerSearchQuery(''); };
-  const loadCaseToForm = (item: any) => { setCaseF({ ...defaultCaseForm, ...item }); setCaseTab('register'); setCaseFormSubTab('basic'); setCaseCustomerSearchQuery(''); setCaseIntroducerSearchQuery(''); setActiveItemName('受任業務管理 > 事件簿 登録・更新'); };
-  const handleAutoFillFromCustomerForCase = (type: string, cId: any) => {
+  const loadCaseToForm = (item) => { setCaseF({ ...defaultCaseForm, ...item }); setCaseTab('register'); setCaseFormSubTab('basic'); setCaseCustomerSearchQuery(''); setCaseIntroducerSearchQuery(''); setActiveItemName('受任業務管理 > 事件簿 登録・更新'); };
+  const handleAutoFillFromCustomerForCase = (type, cId) => {
     const matched = customers.find(c => c.customer_id === Number(cId));
     if (!matched) return;
     if (type === 'client') {
-      setCaseF((prev: any) => ({
+      setCaseF((prev) => ({
         ...prev, customer_id: matched.customer_id, applicant_name: matched.customer_name, applicant_short_name: matched.customer_name.substring(0, 10),
         applicant_address_1: matched.address_prefecture + matched.address_city, applicant_address_2: matched.address_detail + ' ' + matched.building_name,
         applicant_email: matched.contact_email_1, applicant_prefecture: matched.address_prefecture, applicant_city: matched.address_city,
@@ -468,9 +468,9 @@ export default function App() {
         applicant_title: matched.representative_title || '', applicant_department: matched.billing_department || '', billing_name: matched.customer_name + ' 御中'
       }));
       showToast(`顧客情報「${matched.customer_name}」のデータをロードしました。`);
-    } else if (type === 'referrer') { setCaseF((prev: any) => ({ ...prev, introducer_id: matched.customer_id, introducer_contact_name: matched.representative_name || matched.customer_name })); showToast(`紹介先に「${matched.customer_name}」を適用しました。`); }
+    } else if (type === 'referrer') { setCaseF((prev) => ({ ...prev, introducer_id: matched.customer_id, introducer_contact_name: matched.representative_name || matched.customer_name })); showToast(`紹介先に「${matched.customer_name}」を適用しました。`); }
   };
-  const handleSaveCase = (e: any) => {
+  const handleSaveCase = (e) => {
     e.preventDefault();
     if (!caseF.case_name) { showToast('事件名を入力してください。'); return; }
     const matchedCust = customers.find(c => c.customer_id === Number(caseF.customer_id));
@@ -487,13 +487,13 @@ export default function App() {
 
   // --- タスク系 ---
   const resetTaskForm = () => { setTaskF(defaultTaskForm); setCurrentCaseTasks([]); };
-  const handleTaskTemplateChange = (taskName: string) => {
+  const handleTaskTemplateChange = (taskName) => {
     handleTaskChange('task_name', taskName);
     const matchedTask = m_task.find(t => t.task_name === taskName);
     const targetCase = cases.find(c => c.case_id === Number(taskF.taskSelectedCaseId));
     if (matchedTask && targetCase && targetCase.acceptance_date) handleTaskChange('date_scheduled', addDays(targetCase.acceptance_date, matchedTask.standard_days));
   };
-  const loadCaseForTask = (searchKey: any) => {
+  const loadCaseForTask = (searchKey) => {
     const targetCase = cases.find(c => c.case_no === searchKey || c.case_id === Number(searchKey) || c.case_name.includes(searchKey));
     if (targetCase) {
       handleTaskChange('taskSelectedCaseId', targetCase.case_id); handleTaskChange('taskSearchNo', targetCase.case_no); setCurrentCaseTasks(targetCase.tasks || []);
@@ -509,7 +509,7 @@ export default function App() {
     setCurrentCaseTasks(updatedTasks); setCases(cases.map(c => c.case_id === Number(taskF.taskSelectedCaseId) ? { ...c, tasks: updatedTasks } : c));
     setTaskF({ ...taskF, note: '', date_scheduled: '', date_rescheduled: '', date_executed: '' }); showToast('タスクを追加しました。');
   };
-  const handleRemoveGridTask = (id: number) => {
+  const handleRemoveGridTask = (id) => {
     const updatedTasks = currentCaseTasks.filter(t => t.task_id !== id);
     setCurrentCaseTasks(updatedTasks); setCases(cases.map(c => c.case_id === Number(taskF.taskSelectedCaseId) ? { ...c, tasks: updatedTasks } : c));
   };
@@ -521,14 +521,14 @@ export default function App() {
 
   // --- 請求書系 ---
   const resetInvoiceForm = () => { setInvF(defaultInvoiceForm); setInvDetails([]); setBillingCaseSearchQuery(''); };
-  const loadInvoiceToForm = (inv: any) => { setInvF({ ...defaultInvoiceForm, ...inv }); setInvDetails(inv.details || []); setBillingCaseSearchQuery(''); showToast(`請求No: ${inv.invoice_number} のフォームを展開しました。`); };
-  const handleAutoLoadCaseForInvoice = (cId: any) => {
+  const loadInvoiceToForm = (inv) => { setInvF({ ...defaultInvoiceForm, ...inv }); setInvDetails(inv.details || []); setBillingCaseSearchQuery(''); showToast(`請求No: ${inv.invoice_number} のフォームを展開しました。`); };
+  const handleAutoLoadCaseForInvoice = (cId) => {
     const targetCase = cases.find(c => c.case_id === Number(cId));
     if (!targetCase) return;
     const customerObj = customers.find(cust => cust.customer_id === targetCase.customer_id);
     const todayStr = new Date().toISOString().split('T')[0];
     setInvF({
-      ...invF, case_id: targetCase.case_id as any, invoice_number: targetCase.invoice_number || `INV-${targetCase.case_no}`, invoice_branch_no: targetCase.branch_no || '01',
+      ...invF, case_id: targetCase.case_id, invoice_number: targetCase.invoice_number || `INV-${targetCase.case_no}`, invoice_branch_no: targetCase.branch_no || '01',
       billing_to_name_1: targetCase.applicant_name || '', billing_to_name_2: targetCase.applicant_department || '総務宛', billing_to_name_3: `${targetCase.applicant_contact_name || ''} ${targetCase.applicant_title || ''}`,
       billing_postal_code: customerObj ? customerObj.postal_code || '100-0001' : '100-0001', billing_address_1: targetCase.applicant_address_1 || '', billing_address_2: targetCase.applicant_address_2 || '',
       issue_date: todayStr, billing_date: todayStr
@@ -544,18 +544,18 @@ export default function App() {
     setInvDetails([...invDetails, { invoice_detail_id: Date.now(), detail_type: Number(detailInput.type), item_name: detailInput.name, quantity: detailInput.qty, unit_price: detailInput.price, amount: rawAmt, tax_amount: calcTax, invoice_flag: detailInput.type === 3 ? "適格" : "非適格", tax_type: detailInput.tax, is_tax_included: 0, memo: detailInput.memo }]);
     setDetailInput({ type: 3, name: '', qty: 1, price: 0, tax: '10%', memo: '' });
   };
-  const handleRemoveInvoiceDetailLine = (detailId: number) => setInvDetails(invDetails.filter(d => d.invoice_detail_id !== detailId));
-  const handleSaveInvoiceRecord = (e: any) => {
+  const handleRemoveInvoiceDetailLine = (detailId) => setInvDetails(invDetails.filter(d => d.invoice_detail_id !== detailId));
+  const handleSaveInvoiceRecord = (e) => {
     e.preventDefault();
     if (!invF.case_id || !invF.invoice_number) { showToast('必須項目を入力してください。'); return; }
     const finalInvData = { ...invF, reward_exclusive_amount: calculations.rewardExclusive, reward_net_amount: calculations.reward_net_amount, reward_tax_amount: calculations.rewardTax, reward_inclusive_amount: calculations.reward_inclusive_amount, expense_exclusive_amount: calculations.expenseExclusive, expense_tax_amount: calculations.expenseTax, expense_inclusive_amount: calculations.expense_inclusive_amount, total_amount: calculations.total_amount, details: invDetails };
-    if (invF.invoice_id) { setInvoices(invoices.map(i => i.invoice_id === invF.invoice_id ? finalInvData as any : i)); showToast(`請求データ【No. ${invF.invoice_number}】を更新しました。`); }
-    else { const nextId = invoices.length > 0 ? Math.max(...invoices.map(i => Number(i.invoice_id))) + 1 : 1; setInvoices([{ ...finalInvData, invoice_id: nextId as any }, ...invoices]); showToast(`新規請求データ【No. ${invF.invoice_number}】を保存しました。`); }
+    if (invF.invoice_id) { setInvoices(invoices.map(i => i.invoice_id === invF.invoice_id ? finalInvData : i)); showToast(`請求データ【No. ${invF.invoice_number}】を更新しました。`); }
+    else { const nextId = invoices.length > 0 ? Math.max(...invoices.map(i => Number(i.invoice_id))) + 1 : 1; setInvoices([{ ...finalInvData, invoice_id: nextId }, ...invoices]); showToast(`新規請求データ【No. ${invF.invoice_number}】を保存しました。`); }
     resetInvoiceForm();
   };
 
   // --- 立替金 読込 & 操作系 ---
-  const handleLoadCaseForExpense = (searchKey: any) => {
+  const handleLoadCaseForExpense = (searchKey) => {
     const targetCase = cases.find(c => c.case_no === searchKey || c.case_id === Number(searchKey) || c.case_name.includes(searchKey));
     if (targetCase) {
       const customerObj = customers.find(cust => cust.customer_id === targetCase.customer_id);
@@ -580,34 +580,34 @@ export default function App() {
   const addGridTaxable10 = () => {
     setTaxableItems10([...taxableItems10, { id: Date.now(), name: '', qty: 1, price: 0, memo: '' }]);
   };
-  const removeGridTaxable10 = (id: number) => {
+  const removeGridTaxable10 = (id) => {
     setTaxableItems10(taxableItems10.filter(item => item.id !== id));
   };
-  const updateGridTaxable10 = (id: number, field: string, value: any) => {
+  const updateGridTaxable10 = (id, field, value) => {
     setTaxableItems10(taxableItems10.map(item => item.id === id ? { ...item, [field]: value } : item));
   };
 
   const addGridTaxFree = () => {
     setTaxFreeItems([...taxFreeItems, { id: Date.now(), name: '', qty: 1, price: 0, memo: '' }]);
   };
-  const removeGridTaxFree = (id: number) => {
+  const removeGridTaxFree = (id) => {
     setTaxFreeItems(taxFreeItems.filter(item => item.id !== id));
   };
-  const updateGridTaxFree = (id: number, field: string, value: any) => {
+  const updateGridTaxFree = (id, field, value) => {
     setTaxFreeItems(taxFreeItems.map(item => item.id === id ? { ...item, [field]: value } : item));
   };
 
   const addGridMultiTax = () => {
     setMultiTaxItems([...multiTaxItems, { id: Date.now(), name: '', qty: 1, price: 0, invoice_type: '適格', tax_rate: '10%', memo: '' }]);
   };
-  const removeGridMultiTax = (id: number) => {
+  const removeGridMultiTax = (id) => {
     setMultiTaxItems(multiTaxItems.filter(item => item.id !== id));
   };
-  const updateGridMultiTax = (id: number, field: string, value: any) => {
+  const updateGridMultiTax = (id, field, value) => {
     setMultiTaxItems(multiTaxItems.map(item => item.id === id ? { ...item, [field]: value } : item));
   };
 
-  const handleSaveExpensesForm = (e: any) => {
+  const handleSaveExpensesForm = (e) => {
     e.preventDefault();
     if (!expenseF.case_id) {
       showToast('対象事件を選択、または検索読込してください。');
@@ -618,7 +618,7 @@ export default function App() {
 
   // --- グラフ計算等 ---
   const activeChart = useMemo(() => {
-    let filtered: any[] = []; let titleStr = ''; let isYoyApplicable = false;
+    let filtered = []; let titleStr = ''; let isYoyApplicable = false;
     if (selectedPeriod === 'fullYear2025') { titleStr = '2025年通年実績'; filtered = monthlySalesDatabase.filter(d => d.year === 2025); }
     else if (selectedPeriod === 'lastMonth') { titleStr = '先月分（2026年4月 実績）'; filtered = monthlySalesDatabase.filter(d => d.year === 2026 && d.month === 4); isYoyApplicable = true; }
     else if (selectedPeriod === 'custom') {
@@ -629,7 +629,7 @@ export default function App() {
       isYoyApplicable = filtered.some(d => d.year === 2026);
     }
     if (filtered.length === 0) return { title: titleStr, error: 'データなし', dataset: [] };
-    const maxVal = Math.max(...filtered.map(d => d.val), 1);
+    const maxVal = Math.max(Math.max(...filtered.map(d => d.val)), 1);
     let curTotal = 0, prevTotal = 0;
     const dataset = filtered.map(d => {
       const labelStr = `${d.year % 100}年${d.month}月`; let yoy = null;
@@ -710,7 +710,7 @@ export default function App() {
               </div>
             )}
             <div className="w-full h-48 md:h-64 flex items-end justify-between pt-6 px-2 border-b border-gray-200 overflow-x-auto gap-2">
-              {activeChart.dataset && activeChart.dataset.map((item: any, idx: number) => (
+              {activeChart.dataset && activeChart.dataset.map((item, idx) => (
                 <div key={idx} className="flex flex-col items-center flex-1 min-w-[42px] max-w-[80px] group relative animate-fade-in">
                   <div className={`w-full rounded-t transition-all duration-300 ${idx === activeChart.highestIdx ? 'bg-[#244f4b]' : 'bg-[#cbd5cd]'}`} style={{ height: item.height }}></div>
                   <span className="text-[9px] font-bold text-gray-500 mt-1">{item.val}</span>
@@ -749,7 +749,7 @@ export default function App() {
         </div>
         <div className="flex space-x-2 border-b border-white/20 -mb-6 mt-4">
           <button onClick={() => setCustomerTab('list')} className={`py-2 px-4 text-sm font-bold border-b-2 transition-all flex items-center space-x-2 ${customerTab === 'list' ? 'border-emerald-400 text-emerald-300 bg-white/10' : 'border-transparent hover:text-white text-white/80'}`}><ListFilter size={16} /><span>顧客一覧表</span></button>
-          <button onClick={() => { if (!cForm.customer_id) resetCustomerForm(); setCustomerTab('register'); }} className={`py-2 px-4 text-sm font-bold border-b-2 transition-all flex items-center space-x-2 ${customerTab === 'register' ? 'border-emerald-400 text-emerald-300 bg-white/10' : 'border-transparent hover:text-white text-white/80'}`}><UserPlus size={16} /><span>顧客 登録・更新</span></button>
+          <button onClick={() => { if (!cForm.customer_id) resetCustomerForm(); setToastMessage(''); setCustomerTab('register'); }} className={`py-2 px-4 text-sm font-bold border-b-2 transition-all flex items-center space-x-2 ${customerTab === 'register' ? 'border-emerald-400 text-emerald-300 bg-white/10' : 'border-transparent hover:text-white text-white/80'}`}><UserPlus size={16} /><span>顧客 登録・更新</span></button>
         </div>
       </div>
       <div className="p-6 bg-[#f7faf8]">
@@ -789,25 +789,25 @@ export default function App() {
                   <div className="space-y-3">
                     <div className="flex gap-2 items-center">
                       <div className="flex-1">
-                        <FormInput label="お客様名" value={cForm.customer_name} onChange={(e: any) => handleCChange('customer_name', e.target.value)} required />
+                        <FormInput label="お客様名" value={cForm.customer_name} onChange={(e) => handleCChange('customer_name', e.target.value)} required />
                       </div>
                       <button type="button" onClick={handleCustomerQuickSearch} className="h-8 px-4 bg-[#cbd5cd] border border-[#b1cbbe] rounded hover:bg-gray-200 font-bold transition-colors">検索</button>
                     </div>
                     <FormInput label="お客様ID" value={cForm.customer_id ? `C00${cForm.customer_id}` : '自動採番'} disabled bgClass="bg-[#004d3d]" />
-                    <FormInput label="代表者名" value={cForm.representative_name} onChange={(e: any) => handleCChange('representative_name', e.target.value)} />
-                    <FormInput label="役職" value={cForm.representative_title} onChange={(e: any) => handleCChange('representative_title', e.target.value)} />
-                    <FormInput label="請求先部署" value={cForm.billing_department} onChange={(e: any) => handleCChange('billing_department', e.target.value)} />
-                    <FormInput label="請求先担当者名" value={cForm.billing_contact_name} onChange={(e: any) => handleCChange('billing_contact_name', e.target.value)} />
-                    <FormCheckbox label="事件簿" checked={cForm.is_case_disabled === 1} onChange={(checked: boolean) => handleCChange('is_case_disabled', checked ? 1 : 0)} text="不可" />
+                    <FormInput label="代表者名" value={cForm.representative_name} onChange={(e) => handleCChange('representative_name', e.target.value)} />
+                    <FormInput label="役職" value={cForm.representative_title} onChange={(e) => handleCChange('representative_title', e.target.value)} />
+                    <FormInput label="請求先部署" value={cForm.billing_department} onChange={(e) => handleCChange('billing_department', e.target.value)} />
+                    <FormInput label="請求先担当者名" value={cForm.billing_contact_name} onChange={(e) => handleCChange('billing_contact_name', e.target.value)} />
+                    <FormCheckbox label="事件簿" checked={cForm.is_case_disabled === 1} onChange={(checked) => handleCChange('is_case_disabled', checked ? 1 : 0)} text="不可" />
                   </div>
                   <div className="space-y-3">
-                    <FormInput label="郵便番号" value={cForm.postal_code} onChange={(e: any) => handleCChange('postal_code', e.target.value)} placeholder="100-0001" />
-                    <FormInput label="住所 (都道府県)" value={cForm.address_prefecture} onChange={(e: any) => handleCChange('address_prefecture', e.target.value)} />
-                    <FormInput label="住所 (市区町村)" value={cForm.address_city} onChange={(e: any) => handleCChange('address_city', e.target.value)} />
-                    <FormInput label="住所" value={cForm.address_detail} onChange={(e: any) => handleCChange('address_detail', e.target.value)} />
-                    <FormInput label="ビル名" value={cForm.building_name} onChange={(e: any) => handleCChange('building_name', e.target.value)} />
-                    <FormInput label="電話番号" value={cForm.phone_number} onChange={(e: any) => handleCChange('phone_number', e.target.value)} />
-                    <FormInput label="FAX" value={cForm.fax_number} onChange={(e: any) => handleCChange('fax_number', e.target.value)} />
+                    <FormInput label="郵便番号" value={cForm.postal_code} onChange={(e) => handleCChange('postal_code', e.target.value)} placeholder="100-0001" />
+                    <FormInput label="住所 (都道府県)" value={cForm.address_prefecture} onChange={(e) => handleCChange('address_prefecture', e.target.value)} />
+                    <FormInput label="住所 (市区町村)" value={cForm.address_city} onChange={(e) => handleCChange('address_city', e.target.value)} />
+                    <FormInput label="住所" value={cForm.address_detail} onChange={(e) => handleCChange('address_detail', e.target.value)} />
+                    <FormInput label="ビル名" value={cForm.building_name} onChange={(e) => handleCChange('building_name', e.target.value)} />
+                    <FormInput label="電話番号" value={cForm.phone_number} onChange={(e) => handleCChange('phone_number', e.target.value)} />
+                    <FormInput label="FAX" value={cForm.fax_number} onChange={(e) => handleCChange('fax_number', e.target.value)} />
                   </div>
                 </div>
               )}
@@ -817,18 +817,18 @@ export default function App() {
                     <div>
                       <span className="text-gray-500 font-bold text-[11px] block mb-1">担当者1</span>
                       <div className="space-y-2.5">
-                        <FormInput label="名前" value={cForm.contact_name_1} onChange={(e: any) => handleCChange('contact_name_1', e.target.value)} />
-                        <FormInput label="役職" value={cForm.contact_title_1} onChange={(e: any) => handleCChange('contact_title_1', e.target.value)} />
-                        <FormInput label="携帯電話" value={cForm.contact_mobile_1} onChange={(e: any) => handleCChange('contact_mobile_1', e.target.value)} />
-                        <FormInput label="メール" type="email" value={cForm.contact_email_1} onChange={(e: any) => handleCChange('contact_email_1', e.target.value)} />
+                        <FormInput label="名前" value={cForm.contact_name_1} onChange={(e) => handleCChange('contact_name_1', e.target.value)} />
+                        <FormInput label="役職" value={cForm.contact_title_1} onChange={(e) => handleCChange('contact_title_1', e.target.value)} />
+                        <FormInput label="携帯電話" value={cForm.contact_mobile_1} onChange={(e) => handleCChange('contact_mobile_1', e.target.value)} />
+                        <FormInput label="メール" type="email" value={cForm.contact_email_1} onChange={(e) => handleCChange('contact_email_1', e.target.value)} />
                       </div>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-3">
                       <div className="flex-1 min-w-0">
-                        <FormRadioGroup label="郵便物" name="mail_section" value={cForm.mail_section} onChange={(val: number) => handleCChange('mail_section', val)} options={[{label: "送る", value: 1}, {label: "送らない", value: 0}]} />
+                        <FormRadioGroup label="郵便物" name="mail_section" value={cForm.mail_section} onChange={(val) => handleCChange('mail_section', val)} options={[{label: "送る", value: 1}, {label: "送らない", value: 0}]} />
                       </div>
                       <div className="w-32 shrink-0">
-                        <FormInput label="停止日" type="date" value={cForm.mail_stop_date} onChange={(e: any) => handleCChange('mail_stop_date', e.target.value)} labelWidth="w-20" />
+                        <FormInput label="停止日" type="date" value={cForm.mail_stop_date} onChange={(e) => handleCChange('mail_stop_date', e.target.value)} labelWidth="w-20" />
                       </div>
                     </div>
                     <FormRow label="送付方法" bgClass="bg-transparent text-[#004d3d]" borderClass="border-transparent shadow-none" labelWidth="w-16">
@@ -843,14 +843,14 @@ export default function App() {
                     <div>
                       <span className="text-gray-500 font-bold text-[11px] block mb-1">担当者2</span>
                       <div className="space-y-2.5">
-                        <FormInput label="名前" value={cForm.contact_name_2} onChange={(e: any) => handleCChange('contact_name_2', e.target.value)} />
-                        <FormInput label="役職" value={cForm.contact_title_2} onChange={(e: any) => handleCChange('contact_title_2', e.target.value)} />
-                        <FormInput label="携帯電話" value={cForm.contact_mobile_2} onChange={(e: any) => handleCChange('contact_mobile_2', e.target.value)} />
-                        <FormInput label="メール" type="email" value={cForm.contact_email_2} onChange={(e: any) => handleCChange('contact_email_2', e.target.value)} />
+                        <FormInput label="名前" value={cForm.contact_name_2} onChange={(e) => handleCChange('contact_name_2', e.target.value)} />
+                        <FormInput label="役職" value={cForm.contact_title_2} onChange={(e) => handleCChange('contact_title_2', e.target.value)} />
+                        <FormInput label="携帯電話" value={cForm.contact_mobile_2} onChange={(e) => handleCChange('contact_mobile_2', e.target.value)} />
+                        <FormInput label="メール" type="email" value={cForm.contact_email_2} onChange={(e) => handleCChange('contact_email_2', e.target.value)} />
                       </div>
                     </div>
-                    <FormInput label="抹消日" type="date" value={cForm.deleted_at} onChange={(e: any) => handleCChange('deleted_at', e.target.value)} />
-                    <FormInput label="抹消理由" value={cForm.deleted_reason} onChange={(e: any) => handleCChange('deleted_reason', e.target.value)} />
+                    <FormInput label="抹消日" type="date" value={cForm.deleted_at} onChange={(e) => handleCChange('deleted_at', e.target.value)} />
+                    <FormInput label="抹消理由" value={cForm.deleted_reason} onChange={(e) => handleCChange('deleted_reason', e.target.value)} />
                     <FormInput label="登録日" value={cForm.created_at || '新規登録時に自動保存'} disabled />
                     <FormInput label="更新日" value={cForm.updated_at || '新規登録時に自動保存'} disabled />
                   </div>
@@ -918,7 +918,7 @@ export default function App() {
                       <div className="w-px bg-gray-200 self-stretch"></div>
                       <input type="text" value={caseF.branch_no} onChange={(e) => handleCaseChange('branch_no', e.target.value)} className="w-1/3 h-8 px-2 text-xs focus:outline-none text-center font-mono" placeholder="枝No" />
                     </FormRow>
-                    <FormInput label="事件名" value={caseF.case_name} onChange={(e: any) => handleCaseChange('case_name', e.target.value)} required />
+                    <FormInput label="事件名" value={caseF.case_name} onChange={(e) => handleCaseChange('case_name', e.target.value)} required />
                     
                     <FormRow label="依頼者ID">
                       <div className="flex-1 flex items-center relative min-w-0">
@@ -985,27 +985,27 @@ export default function App() {
               {caseFormSubTab === 'applicant' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 animate-fade-in">
                   <div className="space-y-3">
-                    <FormInput label="申請人名" value={caseF.applicant_name} onChange={(e: any) => handleCaseChange('applicant_name', e.target.value)} />
-                    <FormInput label="申請人略名" value={caseF.applicant_short_name} onChange={(e: any) => handleCaseChange('applicant_short_name', e.target.value)} />
+                    <FormInput label="申請人名" value={caseF.applicant_name} onChange={(e) => handleCaseChange('applicant_name', e.target.value)} />
+                    <FormInput label="申請人略名" value={caseF.applicant_short_name} onChange={(e) => handleCaseChange('applicant_short_name', e.target.value)} />
                     <FormRow label="役職 / 部署">
                       <input type="text" value={caseF.applicant_title} onChange={(e) => handleCaseChange('applicant_title', e.target.value)} className="w-1/2 h-8 px-2 text-xs focus:outline-none border-r border-gray-200" placeholder="役職名" />
                       <input type="text" value={caseF.applicant_department} onChange={(e) => handleCaseChange('applicant_department', e.target.value)} className="w-1/2 h-8 px-2 text-xs focus:outline-none" placeholder="部署名" />
                     </FormRow>
-                    <FormInput label="担当者名" value={caseF.applicant_contact_name} onChange={(e: any) => handleCaseChange('applicant_contact_name', e.target.value)} />
+                    <FormInput label="担当者名" value={caseF.applicant_contact_name} onChange={(e) => handleCaseChange('applicant_contact_name', e.target.value)} />
                     <div className="flex flex-col sm:flex-row gap-3">
-                      <div className="flex-1 min-w-0"><FormInput label="メール" type="email" value={caseF.applicant_email} onChange={(e: any) => handleCaseChange('applicant_email', e.target.value)} labelWidth="w-16" /></div>
-                      <div className="flex-1 min-w-0"><FormInput label="電話番号" value={caseF.applicant_phone_number} onChange={(e: any) => handleCaseChange('applicant_phone_number', e.target.value)} labelWidth="w-16" /></div>
+                      <div className="flex-1 min-w-0"><FormInput label="メール" type="email" value={caseF.applicant_email} onChange={(e) => handleCaseChange('applicant_email', e.target.value)} labelWidth="w-16" /></div>
+                      <div className="flex-1 min-w-0"><FormInput label="電話番号" value={caseF.applicant_phone_number} onChange={(e) => handleCaseChange('applicant_phone_number', e.target.value)} labelWidth="w-16" /></div>
                     </div>
-                    <FormInput label="請求書No." value={caseF.invoice_number} onChange={(e: any) => handleCaseChange('invoice_number', e.target.value)} placeholder="INV-yy-xxxx" inputClass="font-mono px-2" />
+                    <FormInput label="請求書No." value={caseF.invoice_number} onChange={(e) => handleCaseChange('invoice_number', e.target.value)} placeholder="INV-yy-xxxx" inputClass="font-mono px-2" />
                   </div>
                   <div className="space-y-3">
                     <FormRow label="都道府県/市区町村">
                       <input type="text" value={caseF.applicant_prefecture} onChange={(e) => { handleCaseChange('applicant_prefecture', e.target.value); handleCaseChange('applicant_address_1', e.target.value + (caseF.applicant_city || '')); }} className="w-1/2 h-8 px-2 text-xs focus:outline-none border-r border-gray-200" placeholder="都道府県" />
                       <input type="text" value={caseF.applicant_city} onChange={(e) => { handleCaseChange('applicant_city', e.target.value); handleCaseChange('applicant_address_1', (caseF.applicant_prefecture || '') + e.target.value); }} className="w-1/2 h-8 px-2 text-xs focus:outline-none" placeholder="市区町村" />
                     </FormRow>
-                    <FormInput label="住所(町名・ビル)" value={caseF.applicant_address_detail} onChange={(e: any) => { handleCaseChange('applicant_address_detail', e.target.value); handleCaseChange('applicant_address_2', e.target.value); }} placeholder="番地・建物名" />
-                    <FormRadioGroup label="請求先区分" name="billing_target_type" value={Number(caseF.billing_target_type)} onChange={(val: number) => handleCaseChange('billing_target_type', val)} options={[{label: "依頼者", value: 1}, {label: "申請人", value: 2}, {label: "紹介者", value: 3}]} />
-                    <FormRadioGroup label="請求先宛名" name="billing_name_format_type" value={Number(caseF.billing_name_format_type)} onChange={(val: number) => handleCaseChange('billing_name_format_type', val)} options={[{label: "会社名", value: 1}, {label: "会社・個人", value: 2}, {label: "個人名", value: 3}]} />
+                    <FormInput label="住所(町名・ビル)" value={caseF.applicant_address_detail} onChange={(e) => { handleCaseChange('applicant_address_detail', e.target.value); handleCaseChange('applicant_address_2', e.target.value); }} placeholder="番地・建物名" />
+                    <FormRadioGroup label="請求先区分" name="billing_target_type" value={Number(caseF.billing_target_type)} onChange={(val) => handleCaseChange('billing_target_type', val)} options={[{label: "依頼者", value: 1}, {label: "申請人", value: 2}, {label: "紹介者", value: 3}]} />
+                    <FormRadioGroup label="請求先宛名" name="billing_name_format_type" value={Number(caseF.billing_name_format_type)} onChange={(val) => handleCaseChange('billing_name_format_type', val)} options={[{label: "会社名", value: 1}, {label: "会社・個人", value: 2}, {label: "個人名", value: 3}]} />
                   </div>
                 </div>
               )}
@@ -1013,22 +1013,22 @@ export default function App() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 animate-fade-in">
                   <div className="space-y-2.5">
                     <span className="text-gray-500 font-bold text-[11px] block mb-1">進捗マイルストーン日付</span>
-                    <FormInput label="相談日" type="date" value={caseF.consultation_date} onChange={(e: any) => handleCaseChange('consultation_date', e.target.value)} />
-                    <FormInput label="報酬額提示日" type="date" value={caseF.quote_presentation_date} onChange={(e: any) => handleCaseChange('quote_presentation_date', e.target.value)} />
+                    <FormInput label="相談日" type="date" value={caseF.consultation_date} onChange={(e) => handleCaseChange('consultation_date', e.target.value)} />
+                    <FormInput label="報酬額提示日" type="date" value={caseF.quote_presentation_date} onChange={(e) => handleCaseChange('quote_presentation_date', e.target.value)} />
                     <FormRow label="受任日 (必須) *" bgClass="bg-[#004d3d]" borderClass="border-emerald-400 bg-emerald-50/20">
                       <input type="date" value={caseF.acceptance_date} onChange={(e) => handleCaseChange('acceptance_date', e.target.value)} className="flex-1 min-w-0 h-8 px-2 text-xs focus:outline-none font-bold text-emerald-900 bg-transparent" required />
                     </FormRow>
-                    <FormInput label="ファイル作成日" type="date" value={caseF.file_creation_date} onChange={(e: any) => handleCaseChange('file_creation_date', e.target.value)} />
-                    <FormInput label="申請日" type="date" value={caseF.application_date} onChange={(e: any) => handleCaseChange('application_date', e.target.value)} />
-                    <FormInput label="請求日" type="date" value={caseF.billing_date} onChange={(e: any) => handleCaseChange('billing_date', e.target.value)} />
-                    <FormInput label="入金完了日" type="date" value={caseF.deposit_completion_date} onChange={(e: any) => handleCaseChange('deposit_completion_date', e.target.value)} />
-                    <FormInput label="処分決定日" type="date" value={caseF.decision_date} onChange={(e: any) => handleCaseChange('decision_date', e.target.value)} />
-                    <FormInput label="事件閉鎖日" type="date" value={caseF.case_close_date} onChange={(e: any) => handleCaseChange('case_close_date', e.target.value)} />
+                    <FormInput label="ファイル作成日" type="date" value={caseF.file_creation_date} onChange={(e) => handleCaseChange('file_creation_date', e.target.value)} />
+                    <FormInput label="申請日" type="date" value={caseF.application_date} onChange={(e) => handleCaseChange('application_date', e.target.value)} />
+                    <FormInput label="請求日" type="date" value={caseF.billing_date} onChange={(e) => handleCaseChange('billing_date', e.target.value)} />
+                    <FormInput label="入金完了日" type="date" value={caseF.deposit_completion_date} onChange={(e) => handleCaseChange('deposit_completion_date', e.target.value)} />
+                    <FormInput label="処分決定日" type="date" value={caseF.decision_date} onChange={(e) => handleCaseChange('decision_date', e.target.value)} />
+                    <FormInput label="事件閉鎖日" type="date" value={caseF.case_close_date} onChange={(e) => handleCaseChange('case_close_date', e.target.value)} />
                   </div>
                   <div className="space-y-3">
                     <span className="text-gray-500 font-bold text-[11px] block mb-1">中止・取消設定</span>
-                    <FormInput label="中止日" type="date" value={caseF.canceled_date} onChange={(e: any) => handleCaseChange('canceled_date', e.target.value)} bgClass="bg-red-800" disabled={false} />
-                    <FormInput label="中止理由" value={caseF.canceled_reason} onChange={(e: any) => handleCaseChange('canceled_reason', e.target.value)} bgClass="bg-red-800" placeholder="中止・却下等の理由を記載" />
+                    <FormInput label="中止日" type="date" value={caseF.canceled_date} onChange={(e) => handleCaseChange('canceled_date', e.target.value)} bgClass="bg-red-800" disabled={false} />
+                    <FormInput label="中止理由" value={caseF.canceled_reason} onChange={(e) => handleCaseChange('canceled_reason', e.target.value)} bgClass="bg-red-800" placeholder="中止・却下等の理由を記載" />
                     <span className="text-gray-500 font-bold text-[11px] block mb-1 pt-2">システムタイムスタンプ</span>
                     <FormInput label="登録日時" value={caseF.created_at || '新規登録時に自動記録'} disabled />
                     <FormInput label="更新日時" value={caseF.updated_at || '新規登録時に自動記録'} disabled />
@@ -1246,13 +1246,13 @@ export default function App() {
                 <div className="space-y-2.5">
                   <div className="flex gap-2">
                     <div className="flex-1">
-                      <FormInput label="事件No" value={expenseF.case_no} onChange={(e: any) => handleCaseChange('case_no', e.target.value)} placeholder="例: 26-0001" labelWidth="w-24" />
+                      <FormInput label="事件No" value={expenseF.case_no} onChange={(e) => handleCaseChange('case_no', e.target.value)} placeholder="例: 26-0001" labelWidth="w-24" />
                     </div>
                     <button type="button" onClick={() => handleLoadCaseForExpense(expenseF.case_no)} className="h-8 px-4 bg-[#004d3d] hover:bg-opacity-90 text-white font-bold rounded shadow transition-all">表示</button>
                   </div>
                   <div className="flex gap-2 relative">
                     <div className="flex-grow">
-                      <FormInput label="事件簿検索" value={expenseCaseSearchQuery} onChange={(e: any) => setExpenseCaseSearchQuery(e.target.value)} onFocus={() => setIsExpenseCaseSearchFocused(true)} onBlur={() => setTimeout(() => setIsExpenseCaseSearchFocused(false), 200)} placeholder="事件名を入力して選択..." labelWidth="w-24" />
+                      <FormInput label="事件簿検索" value={expenseCaseSearchQuery} onChange={(e) => setExpenseCaseSearchQuery(e.target.value)} onFocus={() => setIsExpenseCaseSearchFocused(true)} onBlur={() => setTimeout(() => setIsExpenseCaseSearchFocused(false), 200)} placeholder="事件名を入力して選択..." labelWidth="w-24" />
                       {isExpenseCaseSearchFocused && (
                         <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#b1cbbe] rounded-md shadow-lg max-h-48 overflow-y-auto z-50 text-gray-800 text-xs">
                           {cases.filter(c => c.case_name.toLowerCase().includes(expenseCaseSearchQuery.toLowerCase()) || c.case_no.includes(expenseCaseSearchQuery)).map(c => (
@@ -1456,10 +1456,10 @@ export default function App() {
                 <div className="space-y-2">
                   <h4 className="font-bold text-[#004d3d] border-b border-[#b1cbbe] pb-1.5 flex items-center gap-1.5">📅 日程および請求書情報</h4>
                   <div className="space-y-2">
-                    <FormInput label="発行日" type="date" value={expenseF.issue_date} onChange={(e: any) => handleCaseChange('issue_date', e.target.value)} labelWidth="w-24" />
-                    <FormInput label="請求日" type="date" value={expenseF.billing_date} onChange={(e: any) => handleCaseChange('billing_date', e.target.value)} labelWidth="w-24" />
-                    <FormInput label="支払期日" type="date" value={expenseF.due_date} onChange={(e: any) => handleCaseChange('due_date', e.target.value)} labelWidth="w-24" />
-                    <FormInput label="請求書No." value={expenseF.invoice_number} onChange={(e: any) => handleCaseChange('invoice_number', e.target.value)} placeholder="自動連動" labelWidth="w-24" />
+                    <FormInput label="発行日" type="date" value={expenseF.issue_date} onChange={(e) => handleCaseChange('issue_date', e.target.value)} labelWidth="w-24" />
+                    <FormInput label="請求日" type="date" value={expenseF.billing_date} onChange={(e) => handleCaseChange('billing_date', e.target.value)} labelWidth="w-24" />
+                    <FormInput label="支払期日" type="date" value={expenseF.due_date} onChange={(e) => handleCaseChange('due_date', e.target.value)} labelWidth="w-24" />
+                    <FormInput label="請求書No." value={expenseF.invoice_number} onChange={(e) => handleCaseChange('invoice_number', e.target.value)} placeholder="自動連動" labelWidth="w-24" />
                   </div>
                 </div>
               </div>
@@ -1819,7 +1819,7 @@ export default function App() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in">
           <div className="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 space-y-4 border border-[#c3c4c7]">
             <h3 className="text-base font-bold text-gray-900 flex items-center gap-2 border-b pb-2"><AlertCircle className="text-red-500" size={20} /><span>ログアウトの確認</span></h3>
-            <p className="text-xs text-gray-600 leading-relaxed">受任業務管理システムから安全にログアウトします。よろしいですか？</p>
+            <p className="text-xs text-gray-600 leading-relaxed">受任業務管理システムから安全にログアウトします。よろしいですか?</p>
             <div className="flex justify-end gap-3 pt-4">
               <button onClick={() => setShowConfirmLogoutModal(false)} className="px-4 py-2 border border-gray-300 rounded text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors">キャンセル</button>
               <button onClick={handleLogoutConfirm} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-xs font-semibold shadow-sm transition-colors">ログアウトする</button>
