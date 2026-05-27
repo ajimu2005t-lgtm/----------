@@ -175,7 +175,7 @@ const defaultInvoiceForm = {
   reward_exclusive_amount: 0, reward_discount_amount: 0, expense_exclusive_amount: 0, status: '未入金'
 };
 
-const defaultTaskForm = { taskSearchNo: '', taskSelectedCaseId: '', task_name: '訴状作成', note: '', date_scheduled: '', date_rescheduled: '', date_executed: '' };
+const defaultTaskForm = { taskSearchNo: '', branchNo: '1', taskSelectedCaseId: '', task_name: '訴状作成', note: '', date_scheduled: '', date_rescheduled: '', date_executed: '' };
 
 // =====================================================================
 // 5. 共通UIコンポーネント群 (コード量削減と統一感向上)
@@ -208,8 +208,8 @@ const FormCheckbox = ({ label, checked, onChange, text }) => (
   <FormRow label={label}>
     <div className="px-3 h-8 flex items-center">
       <label className="flex items-center gap-1.5 cursor-pointer text-xs text-gray-700 font-semibold">
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="w-4 h-4 rounded border-[#b1cbbe] text-[#004d3d] focus:ring-[#004d3d]" />
-        <span>{text}</span>
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="w-4 h-4 rounded border-[#b1cbbe] text-[#004d3d] focus:ring-[#004d3d] shrink-0" />
+        <span className="shrink-0">{text}</span>
       </label>
     </div>
   </FormRow>
@@ -221,8 +221,8 @@ const FormRadioGroup = ({ label, name, value, onChange, options, bgClass }) => (
     <div className="px-3 h-8 flex items-center gap-4 text-xs text-gray-700 font-semibold whitespace-nowrap overflow-x-auto min-w-0 flex-1">
       {options.map((opt, i) => (
         <label key={i} className="flex items-center gap-1.5 cursor-pointer shrink-0">
-          <input type="radio" name={name} checked={value === opt.value} onChange={() => onChange(opt.value)} className="w-4 h-4 text-purple-600 border-gray-300 focus:ring-purple-500 accent-purple-600 cursor-pointer" />
-          <span>{opt.label}</span>
+          <input type="radio" name={name} checked={value === opt.value} onChange={() => onChange(opt.value)} className="w-4 h-4 text-purple-600 border-gray-300 focus:ring-purple-500 accent-purple-600 cursor-pointer shrink-0" />
+          <span className="shrink-0">{opt.label}</span>
         </label>
       ))}
     </div>
@@ -493,13 +493,20 @@ export default function App() {
     const targetCase = cases.find(c => c.case_id === Number(taskF.taskSelectedCaseId));
     if (matchedTask && targetCase && targetCase.acceptance_date) handleTaskChange('date_scheduled', addDays(targetCase.acceptance_date, matchedTask.standard_days));
   };
-  const loadCaseForTask = (searchKey) => {
-    const targetCase = cases.find(c => c.case_no === searchKey || c.case_id === Number(searchKey) || c.case_name.includes(searchKey));
+  const loadCaseForTask = (searchKey, branchNo) => {
+    const targetCase = cases.find(c => 
+      (c.case_no === searchKey && (!branchNo || c.branch_no === branchNo)) || 
+      c.case_id === Number(searchKey) || 
+      c.case_name.includes(searchKey)
+    );
     if (targetCase) {
-      handleTaskChange('taskSelectedCaseId', targetCase.case_id); handleTaskChange('taskSearchNo', targetCase.case_no); setCurrentCaseTasks(targetCase.tasks || []);
+      handleTaskChange('taskSelectedCaseId', targetCase.case_id); 
+      handleTaskChange('taskSearchNo', targetCase.case_no); 
+      handleTaskChange('branchNo', targetCase.branch_no || '1');
+      setCurrentCaseTasks(targetCase.tasks || []);
       const matchedTask = m_task.find(t => t.task_name === taskF.task_name);
       if (matchedTask && targetCase.acceptance_date) handleTaskChange('date_scheduled', addDays(targetCase.acceptance_date, matchedTask.standard_days));
-      showToast(`事件No: ${targetCase.case_no} をロードしました。`);
+      showToast(`事件No: ${targetCase.case_no} (枝: ${targetCase.branch_no || '1'}) をロードしました。`);
     } else showToast('該当する事件が見つかりません。');
   };
   const handleAddGridTask = () => {
@@ -555,8 +562,12 @@ export default function App() {
   };
 
   // --- 立替金 読込 & 操作系 ---
-  const handleLoadCaseForExpense = (searchKey) => {
-    const targetCase = cases.find(c => c.case_no === searchKey || c.case_id === Number(searchKey) || c.case_name.includes(searchKey));
+  const handleLoadCaseForExpense = (searchKey, branchNo) => {
+    const targetCase = cases.find(c => 
+      (c.case_no === searchKey && (!branchNo || c.branch_no === branchNo)) || 
+      c.case_id === Number(searchKey) || 
+      c.case_name.includes(searchKey)
+    );
     if (targetCase) {
       const customerObj = customers.find(cust => cust.customer_id === targetCase.customer_id);
       setExpenseF({
@@ -571,7 +582,7 @@ export default function App() {
         reward_amount: targetCase.reward_amount || 0,
         invoice_number: targetCase.invoice_number || `INV-${targetCase.case_no}`
       });
-      showToast(`事件簿: ${targetCase.case_name} を立替表へロードしました。`);
+      showToast(`事件簿: ${targetCase.case_name} (枝: ${targetCase.branch_no || '1'}) を立替表へロードしました。`);
     } else {
       showToast('該当する事件簿情報が見つかりません。');
     }
@@ -613,7 +624,7 @@ export default function App() {
       showToast('対象事件を選択、または検索読込してください。');
       return;
     }
-    showToast(`立替表【事件No: ${expenseF.case_no}】をデータベースに登録・保存しました。`);
+    showToast(`立替表【事件No: ${expenseF.case_no} (枝: ${expenseF.branch_no || '1'})】を登録・保存しました。`);
   };
 
   // --- グラフ計算等 ---
@@ -823,19 +834,25 @@ export default function App() {
                         <FormInput label="メール" type="email" value={cForm.contact_email_1} onChange={(e) => handleCChange('contact_email_1', e.target.value)} />
                       </div>
                     </div>
-                    <div className="flex flex-col sm:flex-row gap-3">
-                      <div className="flex-1 min-w-0">
-                        <FormRadioGroup label="郵便物" name="mail_section" value={cForm.mail_section} onChange={(val) => handleCChange('mail_section', val)} options={[{label: "送る", value: 1}, {label: "送らない", value: 0}]} />
-                      </div>
-                      <div className="w-32 shrink-0">
-                        <FormInput label="停止日" type="date" value={cForm.mail_stop_date} onChange={(e) => handleCChange('mail_stop_date', e.target.value)} labelWidth="w-20" />
-                      </div>
-                    </div>
-                    <FormRow label="送付方法" bgClass="bg-transparent text-[#004d3d]" borderClass="border-transparent shadow-none" labelWidth="w-16">
-                      <div className="flex gap-4 text-xs font-semibold text-gray-700 py-1.5 px-2">
-                        <label className="flex items-center gap-1.5 cursor-pointer shrink-0"><input type="checkbox" checked={cForm.send_methods_postal === 1} onChange={(e) => handleCChange('send_methods_postal', e.target.checked ? 1 : 0)} className="w-4 h-4 rounded text-[#004d3d] border-[#b1cbbe]" /><span>郵便</span></label>
-                        <label className="flex items-center gap-1.5 cursor-pointer shrink-0"><input type="checkbox" checked={cForm.send_methods_email === 1} onChange={(e) => handleCChange('send_methods_email', e.target.checked ? 1 : 0)} className="w-4 h-4 rounded text-[#004d3d] border-[#b1cbbe]" /><span>メール</span></label>
-                        <label className="flex items-center gap-1.5 cursor-pointer shrink-0"><input type="checkbox" checked={cForm.send_methods_line === 1} onChange={(e) => handleCChange('send_methods_line', e.target.checked ? 1 : 0)} className="w-4 h-4 rounded text-[#004d3d] border-[#b1cbbe]" /><span>LINE</span></label>
+
+                    {/* 郵便物区分・停止日・送付方法を各1行ずつ独立させ、表示の余裕と統一感を確保 */}
+                    <FormRadioGroup label="郵便物" name="mail_section" value={cForm.mail_section} onChange={(val) => handleCChange('mail_section', val)} options={[{label: "送る", value: 1}, {label: "送らない", value: 0}]} />
+                    <FormInput label="停止日" type="date" value={cForm.mail_stop_date} onChange={(e) => handleCChange('mail_stop_date', e.target.value)} />
+                    
+                    <FormRow label="送付方法">
+                      <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-gray-700 py-1.5 px-3 items-center w-full min-w-0">
+                        <label className="flex items-center gap-1.5 cursor-pointer shrink-0">
+                          <input type="checkbox" checked={cForm.send_methods_postal === 1} onChange={(e) => handleCChange('send_methods_postal', e.target.checked ? 1 : 0)} className="w-4 h-4 rounded text-[#004d3d] border-[#b1cbbe] shrink-0" />
+                          <span className="shrink-0">郵便</span>
+                        </label>
+                        <label className="flex items-center gap-1.5 cursor-pointer shrink-0">
+                          <input type="checkbox" checked={cForm.send_methods_email === 1} onChange={(e) => handleCChange('send_methods_email', e.target.checked ? 1 : 0)} className="w-4 h-4 rounded text-[#004d3d] border-[#b1cbbe] shrink-0" />
+                          <span className="shrink-0">メール</span>
+                        </label>
+                        <label className="flex items-center gap-1.5 cursor-pointer shrink-0">
+                          <input type="checkbox" checked={cForm.send_methods_line === 1} onChange={(e) => handleCChange('send_methods_line', e.target.checked ? 1 : 0)} className="w-4 h-4 rounded text-[#004d3d] border-[#b1cbbe] shrink-0" />
+                          <span className="shrink-0">LINE</span>
+                        </label>
                       </div>
                     </FormRow>
                   </div>
@@ -887,11 +904,11 @@ export default function App() {
         {caseTab === 'list' ? (
           <div className="overflow-x-auto rounded-xl border bg-white shadow-sm animate-fade-in">
             <table className="w-full text-xs text-left min-w-[700px]">
-              <thead><tr className="bg-[#e8f0eb] text-[#244f4b] font-bold border-b"><th className="p-3">事件ID/No</th><th className="p-3">事件名 / 顧客</th><th className="p-3">分類</th><th className="p-3 text-right">報酬額</th><th className="p-3 text-center">編集</th></tr></thead>
+              <thead><tr className="bg-[#e8f0eb] text-[#244f4b] font-bold border-b"><th className="p-3">事件ID/No (枝)</th><th className="p-3">事件名 / 顧客</th><th className="p-3">分類</th><th className="p-3 text-right">報酬額</th><th className="p-3 text-center">編集</th></tr></thead>
               <tbody>
                 {cases.map((c, idx) => (
                   <tr key={idx} className="hover:bg-gray-50 transition-colors border-b last:border-b-0">
-                    <td className="p-3 font-mono font-bold text-gray-500">{c.case_id} <br /><span className="text-[10px] font-normal">{c.case_no}</span></td>
+                    <td className="p-3 font-mono font-bold text-gray-500">{c.case_id} <br /><span className="text-[10px] font-normal">{c.case_no} (枝: {c.branch_no || '1'})</span></td>
                     <td className="p-3"><strong>{c.case_name}</strong><div className="text-[10px] text-gray-400">顧客: {c.customer}</div></td>
                     <td className="p-3 text-gray-600">{m_category_medium.find(m => m.medium_category_id === c.medium_category_id)?.medium_category_name || ''}</td>
                     <td className="p-3 text-emerald-800 font-bold font-mono text-right">¥{c.reward_amount.toLocaleString()}</td>
@@ -1049,17 +1066,20 @@ export default function App() {
             <div className="p-4 bg-[#e8f0eb]/30 border border-[#cbd5cd] rounded-xl space-y-4 mb-6">
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-grow flex flex-col sm:flex-row sm:items-center gap-2">
-                  <div className="w-full sm:w-28 bg-[#244f4b] text-white font-bold text-center py-1.5 rounded text-[11px] shrink-0">事件検索</div>
-                  <div className="flex-grow flex gap-2">
-                    <input type="text" value={taskF.taskSearchNo} onChange={(e) => handleTaskChange('taskSearchNo', e.target.value)} className="flex-grow h-8 px-2 bg-yellow-50/50 border border-[#aebfab] rounded font-mono font-bold focus:outline-none focus:ring-1 focus:ring-[#244f4b]" placeholder="26-0001" />
-                    <button type="button" onClick={() => loadCaseForTask(taskF.taskSearchNo)} className="px-4 h-8 bg-[#cbd5cd] text-gray-800 font-bold border border-[#aebfab] rounded shadow-sm shrink-0 hover:bg-gray-200 transition-colors">読込</button>
+                  <div className="flex-grow">
+                    <FormRow label="事件No / 枝" labelWidth="w-28" bgClass="bg-[#244f4b]" borderClass="border-[#aebfab]">
+                      <input type="text" value={taskF.taskSearchNo} onChange={(e) => handleTaskChange('taskSearchNo', e.target.value)} className="w-2/3 h-8 px-2 text-xs focus:outline-none font-mono font-bold" placeholder="26-0001" />
+                      <div className="w-px bg-gray-200 self-stretch"></div>
+                      <input type="text" value={taskF.branchNo || ''} onChange={(e) => handleTaskChange('branchNo', e.target.value)} className="w-1/3 h-8 px-2 text-xs focus:outline-none text-center font-mono" placeholder="1" />
+                    </FormRow>
                   </div>
+                  <button type="button" onClick={() => loadCaseForTask(taskF.taskSearchNo, taskF.branchNo)} className="px-4 h-8 bg-[#cbd5cd] text-gray-800 font-bold border border-[#aebfab] rounded shadow-sm shrink-0 hover:bg-gray-200 transition-colors">読込</button>
                 </div>
                 <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-2">
                   <span className="text-gray-500 font-bold text-xs whitespace-nowrap shrink-0">事件選択:</span>
                   <select value={taskF.taskSelectedCaseId} onChange={(e) => { if (e.target.value) loadCaseForTask(e.target.value); }} className="w-full h-8 px-2 border border-[#aebfab] rounded bg-white font-bold text-xs focus:outline-none focus:ring-1 focus:ring-[#244f4b]">
                     <option value="">-- 一覧からロード --</option>
-                    {cases.map(c => <option key={c.case_id} value={c.case_id}>{c.case_name} ({c.case_no})</option>)}
+                    {cases.map(c => <option key={c.case_id} value={c.case_id}>{c.case_name} ({c.case_no} - {c.branch_no || '1'})</option>)}
                   </select>
                 </div>
               </div>
@@ -1149,14 +1169,14 @@ export default function App() {
                   <div className="relative">
                     <label className="block text-[11px] font-bold text-gray-500 mb-1">対象受任事件簿 <span className="text-red-500">*</span></label>
                     {invF.case_id ? (
-                      <div className="flex items-center justify-between h-9 px-3 border border-emerald-300 rounded bg-emerald-50 text-xs"><span className="font-bold text-emerald-900 truncate">{(() => { const matchedCase = cases.find(c => c.case_id === Number(invF.case_id)); return matchedCase ? `${matchedCase.case_name} (${matchedCase.case_no})` : '選択事件'; })()}</span><button type="button" onClick={() => { handleInvChange('case_id', ''); setBillingCaseSearchQuery(''); }} className="text-emerald-700 hover:text-red-600 font-bold px-1 text-xs shrink-0">✕ 変更</button></div>
+                      <div className="flex items-center justify-between h-9 px-3 border border-emerald-300 rounded bg-emerald-50 text-xs"><span className="font-bold text-emerald-900 truncate">{(() => { const matchedCase = cases.find(c => c.case_id === Number(invF.case_id)); return matchedCase ? `${matchedCase.case_name} (${matchedCase.case_no} - ${matchedCase.branch_no || '1'})` : '選択事件'; })()}</span><button type="button" onClick={() => { handleInvChange('case_id', ''); setBillingCaseSearchQuery(''); }} className="text-emerald-700 hover:text-red-600 font-bold px-1 text-xs shrink-0">✕ 変更</button></div>
                     ) : (
                       <div className="w-full relative">
                         <input type="text" value={billingCaseSearchQuery} onChange={(e) => setBillingCaseSearchQuery(e.target.value)} onFocus={() => setIsBillingCaseSearchFocused(true)} onBlur={() => setTimeout(() => setIsBillingCaseSearchFocused(false), 200)} placeholder="事件名、事件Noを入力して検索..." className="w-full h-9 px-3 border border-[#aebfab] rounded bg-white text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#244f4b]" />
                         {isBillingCaseSearchFocused && (
                           <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-[#cbd5cd] rounded-md shadow-lg max-h-48 overflow-y-auto z-50 text-gray-800 text-xs">
                             {cases.filter(c => c.case_name.toLowerCase().includes(billingCaseSearchQuery.toLowerCase()) || (c.case_no && c.case_no.toLowerCase().includes(billingCaseSearchQuery.toLowerCase()))).map(c => (
-                              <div key={c.case_id} onMouseDown={() => { handleInvChange('case_id', c.case_id); handleAutoLoadCaseForInvoice(c.case_id); setBillingCaseSearchQuery(''); }} className="p-2 hover:bg-[#e8f0eb] cursor-pointer border-b border-gray-100 flex justify-between items-center"><div className="font-bold text-gray-800 truncate">{c.case_name}</div><div className="text-[10px] text-gray-400 shrink-0 ml-2">No: {c.case_no}</div></div>
+                              <div key={c.case_id} onMouseDown={() => { handleInvChange('case_id', c.case_id); handleAutoLoadCaseForInvoice(c.case_id); setBillingCaseSearchQuery(''); }} className="p-2 hover:bg-[#e8f0eb] cursor-pointer border-b border-gray-100 flex justify-between items-center"><div className="font-bold text-gray-800 truncate">{c.case_name}</div><div className="text-[10px] text-gray-400 shrink-0 ml-2">No: {c.case_no} - {c.branch_no || '1'}</div></div>
                             ))}
                           </div>
                         )}
@@ -1222,7 +1242,7 @@ export default function App() {
                     {invoices.map((inv) => (
                       <tr key={inv.invoice_id} className="hover:bg-gray-50 transition-colors">
                         <td className="p-3 font-mono font-bold text-gray-500">{inv.invoice_id}</td><td className="p-3 font-mono font-bold text-gray-800">{inv.invoice_number}</td><td className="p-3 font-bold">{inv.billing_to_name_1}</td><td className="p-3 font-bold text-emerald-800 font-mono text-sm text-right">¥{(inv.total_amount || 0).toLocaleString()}</td>
-                        <td className="p-3 text-center"><span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold shadow-sm ${inv.status === '入金済' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border border-amber-200'}`}>{inv.status}</span></td>
+                        <td className="p-3 text-center"><span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold shadow-sm ${inv.status === '入金済' ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200'}`}>{inv.status}</span></td>
                         <td className="p-3 text-center"><button type="button" onClick={() => loadInvoiceToForm(inv)} className="p-2 hover:bg-emerald-50 text-[#244f4b] rounded-full inline-flex transition-colors"><Edit size={14} /></button></td>
                       </tr>
                     ))}
@@ -1241,14 +1261,18 @@ export default function App() {
             <form onSubmit={handleSaveExpensesForm} className="bg-[#e6eee9] rounded-xl border border-[#b1cbbe] p-5 shadow-md">
               <h3 className="text-center text-lg font-bold text-[#004d3d] tracking-widest mb-4">立替表 登録・更新</h3>
               
-              {/* 検索・連動基本エリア */}
+              {/* 検索・連動基本エリア - 事件No / 枝 統合フォーム */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[#f4f7f5] border border-[#b1cbbe] rounded-xl p-4 mb-6">
                 <div className="space-y-2.5">
                   <div className="flex gap-2">
-                    <div className="flex-1">
-                      <FormInput label="事件No" value={expenseF.case_no} onChange={(e) => handleCaseChange('case_no', e.target.value)} placeholder="例: 26-0001" labelWidth="w-24" />
+                    <div className="flex-grow">
+                      <FormRow label="事件No / 枝" labelWidth="w-24">
+                        <input type="text" value={expenseF.case_no} onChange={(e) => setExpenseF({ ...expenseF, case_no: e.target.value })} className="w-2/3 h-8 px-2 text-xs focus:outline-none font-mono font-bold" placeholder="26-0001" />
+                        <div className="w-px bg-gray-200 self-stretch"></div>
+                        <input type="text" value={expenseF.branch_no} onChange={(e) => setExpenseF({ ...expenseF, branch_no: e.target.value })} className="w-1/3 h-8 px-2 text-xs focus:outline-none text-center font-mono" placeholder="1" />
+                      </FormRow>
                     </div>
-                    <button type="button" onClick={() => handleLoadCaseForExpense(expenseF.case_no)} className="h-8 px-4 bg-[#004d3d] hover:bg-opacity-90 text-white font-bold rounded shadow transition-all">表示</button>
+                    <button type="button" onClick={() => handleLoadCaseForExpense(expenseF.case_no, expenseF.branch_no)} className="h-8 px-4 bg-[#004d3d] hover:bg-opacity-90 text-white font-bold rounded shadow transition-all shrink-0">表示</button>
                   </div>
                   <div className="flex gap-2 relative">
                     <div className="flex-grow">
@@ -1258,7 +1282,7 @@ export default function App() {
                           {cases.filter(c => c.case_name.toLowerCase().includes(expenseCaseSearchQuery.toLowerCase()) || c.case_no.includes(expenseCaseSearchQuery)).map(c => (
                             <div key={c.case_id} onMouseDown={() => { handleLoadCaseForExpense(c.case_id); setExpenseCaseSearchQuery(''); }} className="p-2 hover:bg-[#e8f0eb] cursor-pointer border-b border-gray-100 flex justify-between items-center font-bold">
                               <span>{c.case_name}</span>
-                              <span className="text-[10px] text-gray-400 font-mono">No: {c.case_no}</span>
+                              <span className="text-[10px] text-gray-400 font-mono">No: {c.case_no} - {c.branch_no || '1'}</span>
                             </div>
                           ))}
                         </div>
@@ -1706,7 +1730,8 @@ export default function App() {
       {/* --- ヘッダー領域 --- */}
       <header className="bg-[#244f4b] text-white shadow-md z-30 sticky top-0 px-4 md:px-6 py-3 flex items-center justify-between gap-4">
         <div className="flex items-center space-x-3 shrink-0">
-          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition-all md:hidden">
+          {/* ハンバーガーボタン: 常時表示に変更 (md:hidden を取り除きデスクトップでも開閉できるように設計) */}
+          <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-1.5 rounded-lg hover:bg-white/10 active:scale-95 transition-all">
             {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
           <div onClick={() => handleMenuClick('dashboard', '', '総合ダッシュボード')} className="flex items-center space-x-2 cursor-pointer group">
@@ -1741,7 +1766,7 @@ export default function App() {
                         <div className="px-4 py-1.5 text-[11px] font-bold text-gray-500 bg-gray-50 flex items-center gap-1.5"><Briefcase size={12}/>受任事件</div>
                         {searchResults.cases.map(c => (
                           <div key={c.case_id} onClick={() => handleGlobalSearchClick('case', c)} className="px-4 py-2.5 hover:bg-[#e8f0eb] cursor-pointer flex justify-between items-center group transition-colors border-b border-gray-50 last:border-0">
-                            <div><div className="font-bold text-sm text-gray-900 group-hover:text-[#244f4b]">{c.case_name}</div><div className="text-xs text-gray-500 mt-0.5">No: {c.case_no} / 顧客: {c.customer}</div></div><ChevronRight size={16} className="text-gray-400 group-hover:text-[#244f4b]" />
+                            <div><div className="font-bold text-sm text-gray-900 group-hover:text-[#244f4b]">{c.case_name}</div><div className="text-xs text-gray-500 mt-0.5">No: {c.case_no} (枝: {c.branch_no || '1'}) / 顧客: {c.customer}</div></div><ChevronRight size={16} className="text-gray-400 group-hover:text-[#244f4b]" />
                           </div>
                         ))}
                       </div>
@@ -1761,8 +1786,10 @@ export default function App() {
 
       <div className="flex flex-1 relative overflow-hidden">
         
-        {/* --- サイドバー領域 --- */}
-        <aside className={`fixed md:sticky top-[68px] left-0 h-[calc(100vh-68px)] w-72 bg-[#f2f7f3] border-r border-[#d5e2d8] z-20 overflow-y-auto transition-transform duration-300 ease-in-out flex flex-col justify-between pb-4 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}>
+        {/* --- サイドバー領域 ---
+            固定ドロワー形式に変更（PC含む全画面幅において、ボタンを押した時のみ前面へスライドイン展開）
+        */}
+        <aside className={`fixed top-[68px] left-0 h-[calc(100vh-68px)] w-72 bg-[#f2f7f3] border-r border-[#d5e2d8] z-40 overflow-y-auto transition-transform duration-300 ease-in-out flex flex-col justify-between pb-4 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <div className="p-4 flex-grow space-y-4">
             <button onClick={() => handleMenuClick('dashboard', '', '総合ダッシュボード')} className={`w-full py-3 px-4 rounded-lg flex items-center justify-between font-bold text-sm tracking-wide transition-all duration-200 border ${currentView === 'dashboard' ? 'bg-[#244f4b] text-white border-[#244f4b] shadow-md' : 'bg-white text-gray-700 border-[#aebfab] hover:bg-gray-100'}`}>
               <div className="flex items-center space-x-3"><LayoutGrid size={18} /><span>総合ダッシュボード</span></div><ChevronRight size={16} />
@@ -1798,9 +1825,12 @@ export default function App() {
           </div>
         </aside>
 
-        {sidebarOpen && <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 bg-black/40 z-10 md:hidden" />}
+        {/* 背景の暗幕オーバーレイ: PC環境でも開いている間は常時展開し、どこをクリックしても閉じられるように調整（z-30） */}
+        {sidebarOpen && <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 bg-black/40 z-30 transition-opacity duration-300" />}
 
-        {/* --- メインコンテンツ領域 --- */}
+        {/* --- メインコンテンツ領域 ---
+            サイドバーが浮き上がるため、標準状態・展開状態を問わず、メイン領域が横幅いっぱい（flex-grow / max-w-full）で美しく引き立ちます。
+        */}
         <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto max-w-full">
           <div className="max-w-6xl mx-auto space-y-6">
             {currentView === 'dashboard' && renderDashboard()}
